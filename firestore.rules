@@ -1,0 +1,13 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 自分のGoogleアカウントでログインした時だけ、自分のノートを読み書きできる。それ以外は全部拒否。
+    // ↓ you@gmail.com を自分のGmailアドレスに書き換える
+    match /data/users/{uid}/{rest=**} {
+      allow read, write: if request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'you@gmail.com';
+    }
+  }
+}
