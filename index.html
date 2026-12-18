@@ -32,8 +32,11 @@ button,select{font:inherit;color:inherit;cursor:pointer}
 #ttl::placeholder{color:#6b7480}
 #st{flex:none;font-size:13px;color:var(--mut);padding-right:4px;white-space:nowrap}
 @media(max-width:520px){#st{display:none}}
-#tb{display:flex;gap:2px;align-items:center;padding:2px 8px 6px;background:var(--bar);overflow-x:auto;scrollbar-width:none;border-bottom:1px solid #000}
-#tb::-webkit-scrollbar{display:none}
+#tb{display:flex;gap:2px;align-items:center;padding:2px 8px 6px;background:var(--bar);border-bottom:1px solid #000}
+#tbs{flex:1;min-width:0;display:flex;gap:2px;align-items:center;overflow-x:auto;scrollbar-width:none}
+#tbs::-webkit-scrollbar{display:none}
+#tbr{flex:none;display:none;align-items:center;gap:2px;padding-left:6px;margin-left:2px;border-left:1px solid #ffffff1f}
+body.hdmv #tbr{display:flex}body.hdmv #hd{display:none}body.hdmv #tbr #tlist{display:grid}
 .sep{flex:none;width:1px;height:26px;background:#343b45;margin:0 6px}
 .dot{flex:none;width:40px;height:44px;display:grid;place-items:center;border:0;background:transparent;border-radius:10px;padding:0}
 .dot i{display:block;width:22px;height:22px;border-radius:50%;box-shadow:0 0 0 2px #15181d}
@@ -61,7 +64,9 @@ body.split .tab.on{box-shadow:inset 0 -2px 0 var(--acc)}
 body.tlist .tab:not(.on):not(.on2){display:none}body.tlist .tab .tc{display:none}body.tlist .tab{background:transparent;font-size:16px;max-width:none}
 #tdd{right:10px;top:56px;width:min(360px,calc(100vw - 20px));max-height:min(70dvh,560px);overflow:auto;display:none;padding:6px}
 #tdd.on{display:block}
-.tdh{font-size:12.5px;color:var(--mut);padding:6px 10px 4px}
+.tdh{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--mut);padding:6px 10px 4px}.tdh span{flex:1}
+.tdhome{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin-bottom:4px;border:0;border-radius:12px;background:#ffffff10;padding:0 12px;font-size:15px;text-align:left}.tdhome svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tdr input{flex:1;min-width:0;font:inherit;font-size:15px;background:#0007;border:1px solid var(--acc);border-radius:8px;color:var(--ink);padding:8px}
 .tdr{display:flex;align-items:center;gap:2px;border-radius:12px;padding:0 2px 0 12px}
 .tdr.on{background:#ffffff1c}
 .tdr .tl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;padding:12px 0;cursor:pointer}
@@ -83,6 +88,7 @@ body.mini #mini{display:flex}body.mini #tb{display:none}body.home #mini{display:
   <button class="b" id="fs" aria-label="全画面"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </header>
 <nav id="tb" aria-label="ツール">
+<div id="tbs">
   <button class="b" data-tool="cal" aria-pressed="true" aria-label="カリグラフィーペン"><svg viewBox="0 0 24 24"><path d="M12 3l5 7-5 11-5-11z"/><path d="M12 10v5"/><circle cx="12" cy="10" r="1.2"/></svg></button>
   <button class="b" data-tool="marker" aria-pressed="false" aria-label="マーカー"><svg viewBox="0 0 24 24"><path d="M15 4l5 5-8 8H8v-4z"/><path d="M8 17l-3 3h5"/></svg></button>
   <button class="b" data-tool="eraser" aria-pressed="false" aria-label="消しゴム"><svg viewBox="0 0 24 24"><path d="M5 15l8-8 6 6-7 7H10z"/><path d="M9 11l6 6M10 20h10"/></svg></button>
@@ -107,6 +113,8 @@ body.mini #mini{display:flex}body.mini #tb{display:none}body.home #mini{display:
   <button class="b" id="zi" aria-label="拡大"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   <span class="sep"></span>
   <button class="b" id="tmin" aria-label="ツールバーを小さくする"><svg viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg></button>
+</div>
+<div id="tbr"></div>
 </nav>
 <div id="mini" role="toolbar" aria-label="小さいツールバー">
   <span class="mgrip" aria-hidden="true"></span>
@@ -1094,15 +1102,24 @@ function renameTab(t,id){const p=paneOf(id);if(!p)return;const l=t.querySelector
   const done=ok=>{if(!tabEditing)return;tabEditing=false;if(ok){const v=inp.value.trim();if(v!==(p.note.title||'')){p.note.title=v;dirty(p)}}renderTabs()};
   inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();done(true)}else if(e.key==='Escape'){e.preventDefault();done(false)}});
   inp.addEventListener('blur',()=>done(true));inp.addEventListener('pointerdown',e=>e.stopPropagation())}
-function renderTdd(){const d=$('tdd');d.textContent='';const h=document.createElement('div');h.className='tdh';h.textContent='開いているノート（名前は上の名前を2回タップすると変えられる）';d.append(h);
+function renderTdd(){const d=$('tdd');d.textContent='';
+  const hm=document.createElement('button');hm.type='button';hm.className='tdhome';hm.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></svg><span>ホーム（ノート一覧）</span>';hm.onclick=()=>{closeTdd();$('menu').click()};d.append(hm);
+  const h=document.createElement('div');h.className='tdh';const hs=document.createElement('span');hs.textContent='開いているノート';const st=document.createElement('small');st.textContent=$('st').textContent;h.append(hs,st);d.append(h);
   for(const id of tabs){const r=document.createElement('div');r.className='tdr';if(paneOf(id))r.classList.add('on');
     const l=document.createElement('span');l.className='tl';l.textContent=titleOf(id);l.onclick=()=>{closeTdd();tabOpen(id)};
     const sb=document.createElement('button');sb.className='b';sb.type='button';sb.innerHTML='<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg>';sb.setAttribute('aria-label','「'+titleOf(id)+'」を右に並べる');sb.onclick=()=>{closeTdd();doDrop({k:'pane',side:'B'},id)};
     const x=document.createElement('button');x.className='b';x.type='button';x.innerHTML=ICON.x;x.setAttribute('aria-label','「'+titleOf(id)+'」を閉じる');x.onclick=()=>closeTab(id);
-    r.append(l,sb,x);d.append(r)}
+    const P=paneOf(id);if(P){const rn=document.createElement('button');rn.className='b';rn.type='button';rn.innerHTML='<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>';rn.setAttribute('aria-label','「'+titleOf(id)+'」の名前を変える');
+      rn.onclick=()=>{const inp=document.createElement('input');inp.value=P.note.title||'';inp.placeholder='無題のノート';inp.maxLength=120;inp.setAttribute('aria-label','ノートの名前');l.replaceWith(inp);rn.remove();inp.focus();inp.select();let done=false;
+        const fin=ok=>{if(done)return;done=true;if(ok){const v=inp.value.trim();if(v!==(P.note.title||'')){P.note.title=v;dirty(P)}}renderTdd();renderTabs()};
+        inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();fin(true)}else if(e.key==='Escape'){e.preventDefault();fin(false)}});inp.addEventListener('blur',()=>fin(true))};r.append(l,rn,sb,x)}
+    else r.append(l,sb,x);d.append(r)}
   const nb=document.createElement('button');nb.className='tdn';nb.type='button';nb.textContent='＋ 新しいノート';nb.onclick=async()=>{closeTdd();await flush();newNote()};d.append(nb)}
+function placeHdBtns(){const mv=cfg.tabMode==='list'&&!cfg.mini;document.body.classList.toggle('hdmv',mv);const r=$('tbr'),h=$('hd');
+  if(mv){for(const id of ['tlist','gear','fs'])r.append($(id))}else if($('tlist').parentNode!==h){h.insertBefore($('tlist'),$('gear').parentNode===h?$('gear'):$('fs').parentNode===h?$('fs'):null);h.append($('gear'),$('fs'))}
+  requestAnimationFrame(()=>{for(const p of [PA,PB])p.resize()})}
 function closeTdd(){$('tdd').classList.remove('on');$('tlist').setAttribute('aria-expanded','false')}
-$('tlist').onclick=()=>{if($('tdd').classList.contains('on')){closeTdd();return}renderTdd();const r=$('tlist').getBoundingClientRect();$('tdd').style.top=(r.bottom+6)+'px';$('tdd').classList.add('on');$('tlist').setAttribute('aria-expanded','true')};
+$('tlist').onclick=()=>{if($('tdd').classList.contains('on')){closeTdd();return}renderTdd();const d=$('tdd'),r=$('tlist').getBoundingClientRect();d.classList.add('on');d.style.right=Math.max(8,innerWidth-r.right)+'px';d.style.top=(r.bottom+6+d.offsetHeight<=innerHeight-8?r.bottom+6:Math.max(8,r.top-d.offsetHeight-6))+'px';$('tlist').setAttribute('aria-expanded','true')};
 $('tnew').onclick=async()=>{await flush();newNote()};
 /* split divider */
 $('spl').addEventListener('pointerdown',e=>{e.preventDefault();const el=$('spl');try{el.setPointerCapture(e.pointerId)}catch(_){}const st=$('stage').getBoundingClientRect(),port=isPort();
@@ -1114,7 +1131,7 @@ $('spl').addEventListener('keydown',e=>{const d=e.key==='ArrowLeft'||e.key==='Ar
 /* mini toolbar */
 function placeMini(){const m=$('mini');if(!document.body.classList.contains('mini'))return;const p=cfg.miniPos||[.5,.9];const w=m.offsetWidth,h=m.offsetHeight;
   m.style.left=clamp(p[0]*innerWidth-w/2,6,innerWidth-w-6)+'px';m.style.top=clamp(p[1]*innerHeight-h/2,6,innerHeight-h-6)+'px'}
-function setMini(on){cfg.mini=!!on;saveCfg();document.body.classList.toggle('mini',cfg.mini);closeTP();requestAnimationFrame(()=>{placeMini();for(const p of [PA,PB])p.resize()})}
+function setMini(on){cfg.mini=!!on;saveCfg();document.body.classList.toggle('mini',cfg.mini);placeHdBtns();closeTP();requestAnimationFrame(()=>{placeMini();for(const p of [PA,PB])p.resize()})}
 $('tmin').onclick=()=>setMini(true);$('mexp').onclick=()=>setMini(false);
 for(const b of document.querySelectorAll('.mu'))b.onclick=()=>undo();for(const b of document.querySelectorAll('.mr'))b.onclick=()=>redo();
 $('mini').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();const m=$('mini');try{m.setPointerCapture(e.pointerId)}catch(_){}
@@ -1176,7 +1193,7 @@ function toggleSet(btn){const on=!$('set').classList.contains('on');if(!on){clos
   const hm=document.body.classList.contains('home');$('set').classList.toggle('hm',hm);syncSet();setTab(cfg.setTab||'pen');
   $('setbg').classList.add('on');$('set').classList.add('on');btn.setAttribute('aria-expanded','true')}
 $('setx').onclick=closeSet;
-function applyLook(){const b=document.body;b.classList.toggle('tlist',cfg.tabMode==='list');b.classList.toggle('mini',!!cfg.mini);b.classList.toggle('tbb',cfg.tbPos==='bottom');b.classList.toggle('glass',cfg.glass!=='off');b.classList.toggle('nopn',cfg.pn===false);
+function applyLook(){const b=document.body;placeHdBtns();b.classList.toggle('tlist',cfg.tabMode==='list');b.classList.toggle('mini',!!cfg.mini);b.classList.toggle('tbb',cfg.tbPos==='bottom');b.classList.toggle('glass',cfg.glass!=='off');b.classList.toggle('nopn',cfg.pn===false);
   document.documentElement.style.setProperty('--paper',{w:'#ffffff',c:'#fbf5e6',g:'#eceef1'}[cfg.tone]||'#ffffff')}
 let wl=null;async function wake(){try{if(cfg.wake&&!document.hidden&&navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if(!cfg.wake&&wl){const w=wl;wl=null;await w.release()}}catch(e){wl=null}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
