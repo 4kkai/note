@@ -4,10 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>手書きノート</title>
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#15181d">
-<link rel="icon" href="icon-192.png">
-<meta name="claude:search" content="A notebook app whose pages mix typed text, pen ink and images, with PDF import for annotating. Write with a stylus using a flat-nib calligraphy pen or a highlighter; lasso to move, resize, recolor or copy ink; hold at the end of a stroke to snap it into a line, circle or polygon; teachable pen buttons. It opens on a home screen of note cards with paper-style previews and search, under frosted-glass toolbars. Open notes sit in tabs; drag one onto the page to split the screen between two notes. Pages show one at a time or as a two-page spread. Like StarNote or GoodNotes.">
+<meta name="claude:search" content="A notebook app whose pages mix typed text, pen ink and images, with PDF import for annotating. Write with a stylus using a flat-nib calligraphy pen or a highlighter; lasso to move or recolor ink; hold at the end of a stroke to snap it into a line, circle or polygon; tap anywhere to type there, aligned to rows and grid squares; adjustable eraser size; teachable pen buttons. It opens on a home screen of note cards with search. Open notes sit in tabs; drag one onto the page to split the screen between two notes. Pages show one at a time or as a two-page spread. Like StarNote or GoodNotes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
 <style>
@@ -160,6 +157,7 @@ body.split .pane.act .view{box-shadow:inset 0 0 0 2px #ffd40070}
 .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-select:none;user-select:none}
 .tx{position:absolute;inset:0;padding:64px 48px 64px 72px;outline:0;color:#1d2330;font:18px/32px "Zen Kaku Gothic New",sans-serif;font-weight:400;caret-color:var(--blue);overflow:hidden;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
 .pg.blank .tx,.pg.pdf .tx{padding-left:48px}
+.tx{--cw:18px;white-space:pre-wrap;tab-size:var(--cw)}.pg.grid .tx,.pg.dot .tx{padding-left:71px;--cw:32px}
 .tx div,.tx p{margin:0}
 .tx h2{font-size:25px;line-height:64px;margin:0}
 .tx ul,.tx ol{margin:0;padding-left:28px}
@@ -297,6 +295,7 @@ body.home #home{display:flex}
 .rv{display:flex;align-items:center;gap:10px}
 .rv input{flex:1;height:32px;accent-color:var(--acc)}
 .rv output{min-width:3.6em;text-align:right;font-size:13px;color:var(--mut)}
+.epv{display:grid;place-items:center;margin:4px 0 2px}.epv i{display:block;border-radius:50%;border:1.5px solid #ffffffb0;background:#ffffff1c}
 #ocr{left:50%;top:42%;transform:translate(-50%,-50%);width:min(460px,calc(100vw - 24px));display:none}
 #ocr.on{display:block}
 #ocr h3{margin:0 0 8px;font-size:16px}
@@ -355,6 +354,8 @@ body.home #home{display:flex}
     <h3>指の操作</h3>
     <h4>指で描く（オフだと指はスクロールと拡大だけ）</h4>
     <div class="seg" id="sFinger"><button data-v="on">描く</button><button data-v="off">描かない</button></div>
+    <h4>タップした場所に文字を入力（罫線・方眼は行とマスに合わせる）</h4>
+    <div class="seg" id="sTapType"><button data-v="on">使う</button><button data-v="off">使わない</button></div>
     <h4>2本指タップで取り消し、3本指タップでやり直し</h4>
     <div class="seg" id="sTap"><button data-v="on">使う</button><button data-v="off">使わない</button></div>
     <h4>タップ操作で軽く振動する</h4>
@@ -363,7 +364,7 @@ body.home #home{display:flex}
     <h4>消し方</h4>
     <div class="seg" id="sEMode"><button data-v="stroke">線ごと</button><button data-v="partial">なぞった所だけ</button></div>
     <h4>大きさ</h4>
-    <div class="seg" id="sESize"><button data-v="s">小</button><button data-v="m">中</button><button data-v="l">大</button></div>
+    <div class="rv"><input type="range" id="sESize" aria-label="消しゴムの大きさ"><output id="sESizeO"></output></div>
     <h4>消すもの</h4>
     <div class="seg" id="sEHl"><button data-v="all">全部</button><button data-v="m">マーカーだけ</button></div>
     <h4>消し終わったら前のペンに戻る</h4>
@@ -492,18 +493,18 @@ body.glass .th .tag{background:#1b1f27d9;border-radius:8px}
 <script>
 {
 const $=i=>document.getElementById(i);
-const PW=760,PH=1088,CH=400000,PAD=12;
+const PW=760,PH=1088,CH=400000,PAD=12,CI_MAX=280,LH=32,GIN=7;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const now=()=>performance.now();
 const RAW='onpointerrawupdate' in window;
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
 const ICON={x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',trash:'<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>'};
 const PEN_C=['#1d2330','#1f5fd6','#d8342c','#1e8a4c'],MK_C=['#ffd400','#ff7eb6','#5ccfff','#8fe36a'];
-const PEN_W=[1.3,2.3,3.8],CAL_W=[1.2,2.4,4.2],MK_W=[12,18,26],SM=[1,.62,.42,.26],PRED=[0,10,18,28],ES={s:8,m:16,l:30};
+const PEN_W=[1.3,2.3,3.8],CAL_W=[1.2,2.4,4.2],MK_W=[12,18,26],SM=[1,.62,.42,.26],PRED=[0,10,18,28],ES={s:8,m:16,l:30},ES_MIN=3,ES_MAX=60;
 const TK={pen:'p',cal:'c',marker:'m',eraser:'e',lasso:'l',laser:'z'};
 const ACTS=[['hold-eraser','押してる間 消しゴム'],['hold-marker','押してる間 マーカー'],['hold-lasso','押してる間 投げ縄'],['toggle','押すたび 消しゴム⇄ペン'],['laser','押すたび レーザー⇄ペン'],['undo','押すと 取り消し'],['redo','押すと やり直し'],['none','なし']];
 const SIGN={b2:'サイドボタン（1）',b4:'サイドボタン（2）',b32:'ペンのお尻'};
-let cfg=Object.assign({paper:'lined',eMode:'stroke',eSize:'m',smooth:1,predict:2,pressure:true,cursor:true,finger:false,view:'single',split:false,ref:null,nib:45,shape:true,ll:false,shapeMs:520,tapUndo:true,eHl:'all',eBack:false,lassoImg:true,glass:'on',tone:'w',pn:true,wake:false,setTab:'pen',palm:'n',hand:'r',prCurve:'n',tbPos:'top',startOpen:'home',sort:'upd',infPaper:'grid',haptic:true,tabMode:'tabs',mini:false,miniPos:null,splitR:.5,btn:null,keys:{}},LS.get('nb_cfg',{}));
+let cfg=Object.assign({paper:'lined',eMode:'stroke',eSize:'m',smooth:1,predict:2,pressure:true,cursor:true,finger:false,view:'single',split:false,ref:null,nib:45,shape:true,ll:false,shapeMs:520,tapUndo:true,eHl:'all',eBack:false,lassoImg:true,glass:'on',tone:'w',pn:true,wake:false,setTab:'pen',palm:'n',hand:'r',prCurve:'n',tbPos:'top',startOpen:'home',sort:'upd',infPaper:'grid',haptic:true,tapType:true,tabMode:'tabs',mini:false,miniPos:null,splitR:.5,btn:null,keys:{}},LS.get('nb_cfg',{}));
 if(!cfg.btn||typeof cfg.btn!=='object'){const s=cfg.side==='eraser'||cfg.side==='hold-eraser'?'hold-eraser':cfg.side==='marker'||cfg.side==='hold-marker'?'hold-marker':ACTS.some(a=>a[0]===cfg.side)?cfg.side:'hold-eraser';
   cfg.btn={b2:s,b4:'toggle',b32:cfg.tail==='none'?'none':'hold-eraser'}}
 if(!cfg.keys||typeof cfg.keys!=='object')cfg.keys={};delete cfg.lowlat;
@@ -521,7 +522,8 @@ const rid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function status(t){$('st').textContent=t;const h=$('hst');if(h)h.textContent=t}
 let hintT=0;function hint(t){const h=$('hint');h.textContent=t;h.classList.add('on');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.remove('on'),2600)}
 function ctx2d(c){let x=null;try{x=c.getContext('2d',{desynchronized:true})}catch(e){}return x||c.getContext('2d')}
-function setHTML(el,h){if(window.DOMPurify){el.innerHTML=DOMPurify.sanitize(h,{ALLOWED_TAGS:['b','strong','i','em','u','s','h2','h3','ul','ol','li','div','p','br','span'],ALLOWED_ATTR:[]})}
+{let c='';for(let k=1;k<=CI_MAX;k++)c+='.tx .ci'+k+'{padding-left:calc('+k+'*var(--cw))}';const st=document.createElement('style');st.textContent=c;document.head.append(st)}
+function setHTML(el,h){if(window.DOMPurify){el.innerHTML=DOMPurify.sanitize(h,{ALLOWED_TAGS:['b','strong','i','em','u','s','h2','h3','ul','ol','li','div','p','br','span'],ALLOWED_ATTR:['class']});for(const x of el.querySelectorAll('[class]'))if(!/^ci\d{1,3}$/.test(x.className))x.removeAttribute('class')}
   else el.textContent=new DOMParser().parseFromString(h,'text/html').body.textContent||''}
 
 /* ---------- stroke geometry ---------- */
@@ -701,7 +703,8 @@ class Pane{
     pg.style.width=(p.W||PW)+'px';pg.style.height=(p.H||PH)+'px';pg.append(tx,il,pn);slot.append(pg);slot._pg=p;
     Object.assign(p,{slot,el:pg,tx,il,pn});
     setHTML(tx,p.html||'');this.renderImgs(p);
-    if(this.edit){tx.addEventListener('input',()=>this.onInput(p));tx.addEventListener('focusin',()=>{this.curPg=p})}
+    if(this.edit){tx.addEventListener('input',()=>{this.holdG=(this.holdG||0)+1;if(this.pend&&this.pend.p===p)this.pend=null;this.onInput(p)});tx.addEventListener('focusin',()=>{this.curPg=p});
+      tx.addEventListener('mousedown',e=>this.tapType(e,p));tx.addEventListener('focusout',()=>this.unpend());tx.addEventListener('beforeinput',e=>this.unindent(e,p))}
     if(this.addBtn)this.pw.insertBefore(slot,this.addBtn);else this.pw.append(slot)}
   renumber(){this.note.pages.forEach((p,i)=>{p.pn.textContent=i+1;p.tx.dataset.ph=i===0&&this.edit&&!p.bg?'ここにタイプ。ペンで書けば手書き、画像は貼り付けかドロップで。':''})}
   applyPaper(){for(const p of this.note.pages)p.el.className='pg'+(p.bg?' pdf':this.note.paper==='blank'?' blank':' '+this.note.paper)}
@@ -714,6 +717,54 @@ class Pane{
   grow(pg){if(!this.note||!this.note.inf||!pg)return;let mx=0,my=0;for(const st of pg.ink){mx=Math.max(mx,st.bb[2]);my=Math.max(my,st.bb[3])}for(const im of pg.imgs){mx=Math.max(mx,im.x+im.w);my=Math.max(my,im.y+(im.h||0))}
     const W=Math.min(40000,Math.max(pg.W,Math.ceil((mx+1400)/400)*400)),H=Math.min(40000,Math.max(pg.H,Math.ceil((my+1400)/400)*400));
     if(W!==pg.W||H!==pg.H){pg.W=W;pg.H=H;pg.el.style.width=W+'px';pg.el.style.height=H+'px';this.layout();dirty(this)}}
+  /* --- tap to type: put the caret where the page was tapped, on the rows (and grid columns) --- */
+  tapType(e,p){this.holdG=(this.holdG||0)+1;if(!this.edit||cfg.tapType===false||e.detail!==1||e.button)return;if(cfg.finger&&e.sourceCapabilities&&e.sourceCapabilities.firesTouchEvents)return;
+    const sl=getSelection();if(sl.rangeCount&&!sl.isCollapsed)return;
+    const tx=p.tx;if(!tx.contains(e.target))return;this.unpend();
+    const cs=getComputedStyle(tx),pl=parseFloat(cs.paddingLeft)||0,pr=parseFloat(cs.paddingRight)||0,pt=parseFloat(cs.paddingTop)||0,pb=parseFloat(cs.paddingBottom)||0,cw=parseFloat(cs.getPropertyValue('--cw'))||18;
+    const D=this.lastDn;let X=e.clientX,Y=e.clientY;if(D&&now()-D.t<1500&&Math.hypot(D.x-X,D.y-Y)<120){X=D.x;Y=D.y}
+    const r=p.el.getBoundingClientRect(),s=this.s,x=(X-r.left)/s,y=(Y-r.top)/s;
+    const W=tx.clientWidth,H=tx.clientHeight;if(x<0||y<0||x>W||y>H)return;
+    const rows=Math.floor((H-pt-pb)/LH);if(rows<1)return;
+    const row=clamp(Math.floor((y-pt)/LH),0,rows-1);
+    const grid=cw>=20,room=W-pl-pr-cw*2;
+    const col=clamp(grid?Math.floor((x-pl+GIN)/cw):Math.round((x-pl)/cw),0,Math.min(CI_MAX,Math.max(0,Math.floor(room/cw))));
+    // the block on the tapped row, if any
+    let blk=null;for(const c of tx.children){const b=c.getBoundingClientRect();if(Y>=b.top&&Y<b.bottom){blk=c;break}}
+    const empty=b=>!b.textContent&&!b.querySelector('img,li');
+    if(blk&&/^(DIV|P)$/.test(blk.tagName)&&empty(blk)){e.preventDefault();const old=blk.className;this.setCI(blk,col);this.pend={p,nodes:[],blk,old};this.caret(tx,blk);this.hold(p);return}
+    // below the text: add empty rows down to the tapped one
+    if(!tx.textContent&&!tx.querySelector('div,p,h2,h3,ul,ol,li,img'))tx.textContent='';
+    let used=0;if(tx.firstChild){const rg=document.createRange();rg.selectNodeContents(tx);const b=rg.getBoundingClientRect();if(b.height)used=Math.max(0,Math.round(((b.bottom-r.top)/s-pt)/LH))}
+    if(row<used||blk){const rg=rangeAt(X,Y);if(!rg||!tx.contains(rg.startContainer))return;e.preventDefault();if(document.activeElement!==tx)tx.focus({preventScroll:true});selTo(rg);this.curPg=p;this.tabTo(p,pl+col*cw,cw,r,s,row,pt);this.hold(p);return}
+    e.preventDefault();const nodes=[];let d=null;for(let i=used;i<=row;i++){d=document.createElement('div');d.append(document.createElement('br'));tx.append(d);nodes.push(d)}
+    this.setCI(d,col);this.pend={p,nodes,blk:null};this.curPg=p;this.caret(tx,d);this.hold(p)}
+  // tapped right of the text on a line (or on an empty line inside a paragraph): pad with tabs out to the tapped column
+  tabTo(p,X,cw,pr,s,row,pt){const tx=p.tx,sl=getSelection();if(!sl.rangeCount||!sl.isCollapsed||!tx.contains(sl.anchorNode))return;
+    const cb=caretBox();if(!cb||Math.floor((((cb.top+cb.bottom)/2-pr.top)/s-pt)/LH)!==row)return;
+    let el=sl.anchorNode;el=el.nodeType===1?el:el.parentElement;el=el.closest('li,h2,h3,div,p')||tx;if(!tx.contains(el))el=tx;
+    // anything after the caret on this same line? then the browser's caret is right
+    const rr=document.createRange();rr.setStart(sl.anchorNode,sl.anchorOffset);rr.setEnd(el,el.childNodes.length);
+    for(const b of rr.getClientRects())if(b.width>.5&&b.top<cb.bottom-4&&b.bottom>cb.top+4)return;
+    const eb=el.getBoundingClientRect(),x0=(eb.left-pr.left)/s+(parseFloat(getComputedStyle(el).paddingLeft)||0),cx=(cb.left-pr.left)/s;
+    const jt=Math.round((X-x0)/cw);let j0=Math.floor((cx-x0)/cw)+1;if(x0+j0*cw-cx<5)j0++;const n=jt-j0+1;if(n<1)return;
+    const ins=k=>document.execCommand('insertText',false,'\t'.repeat(k));ins(n);let m=n;
+    const c2=caretBox();if(c2){const x2=(c2.left-pr.left)/s;if(x2<X-cw/2){ins(1);m++}}
+    const a=sl.anchorNode;if(a&&a.nodeType===3&&a.data.slice(sl.anchorOffset-m,sl.anchorOffset)==='\t'.repeat(m))this.pend={p,tab:{node:a,end:sl.anchorOffset,m,len:a.data.length}}}
+  hold(p){const sl=getSelection();if(!sl.rangeCount)return;const w=sl.getRangeAt(0).cloneRange(),g=this.holdG,tx=p.tx;
+    for(const ms of [60,200,450])setTimeout(()=>{if(this.holdG!==g||document.activeElement!==tx||!tx.contains(w.startContainer))return;const c=getSelection();
+      if(c.rangeCount&&c.isCollapsed&&(c.anchorNode!==w.startContainer||c.anchorOffset!==w.startOffset))selTo(w)},ms)}
+  setCI(b,col){b.className=col>0?'ci'+col:'';if(!col)b.removeAttribute('class')}
+  caret(tx,b){if(document.activeElement!==tx)tx.focus({preventScroll:true});const rg=document.createRange();rg.setStart(b,0);rg.collapse(true);const sl=getSelection();sl.removeAllRanges();sl.addRange(rg)}
+  unpend(){const q=this.pend;if(!q)return;this.pend=null;
+    if(q.tab){const t=q.tab,n=t.node;if(n.isConnected&&n.data.length===t.len&&n.data.slice(t.end-t.m,t.end)==='\t'.repeat(t.m)){n.deleteData(t.end-t.m,t.m);dirty(this)}return}
+    if(q.blk){if(q.blk.isConnected&&!q.blk.textContent){if(q.old)q.blk.className=q.old;else q.blk.removeAttribute('class')}return}
+    if(q.nodes.every(n=>n.isConnected&&!n.textContent&&n.childNodes.length<=1))for(const n of q.nodes)n.remove()}
+  unindent(e,p){if(e.inputType!=='deleteContentBackward'||e.isComposing)return;const sl=getSelection();if(!sl.rangeCount||!sl.isCollapsed)return;
+    let b=sl.anchorNode;while(b&&b.parentNode!==p.tx)b=b.parentNode;if(!b||b.nodeType!==1||!/^ci\d/.test(b.className||''))return;
+    const rg=document.createRange();rg.setStart(b,0);rg.setEnd(sl.anchorNode,sl.anchorOffset);if(rg.toString())return;
+    e.preventDefault();const k=+b.className.slice(2),grid=parseFloat(getComputedStyle(p.tx).getPropertyValue('--cw'))>=20;this.setCI(b,grid?k-1:0);
+    if(this.pend&&this.pend.p===p)this.pend=null;dirty(this)}
   onInput(p){dirty(this);if(this.note.inf)return;if(p.tx.scrollHeight>p.tx.clientHeight+4){const last=this.note.pages[this.note.pages.length-1]===p;hint(last?'ページがいっぱい。次のページを足したよ':'ページがいっぱい。次のページに続けてね');if(last)this.addPage(false)}}
   addPage(scroll){const p={id:rid('p'),html:'',imgs:[],ink:[]};this.note.pages.push(p);this.addPageDom(p);this.renumber();this.applyPaper();this.layout();dirty(this);if(scroll)p.slot.scrollIntoView({block:'start',behavior:'smooth'});this.curPg=p;return p}
   removePage(p){const i=this.note.pages.indexOf(p);if(i<0)return;if(this.sel&&this.sel.pg===p)this.clearSel();p.slot.remove();this.note.pages.splice(i,1);
@@ -770,7 +821,7 @@ class Pane{
     this.setSel(pg,ids,imgIds);if(!ids.size&&!imgIds.size)hint('囲んだ中に何もなかった')}
   /* --- pointer --- */
   stopMom(){if(this.mom){cancelAnimationFrame(this.mom);this.mom=0}}
-  down(e){this.stopMom();const pt=e.pointerType;
+  down(e){this.stopMom();const pt=e.pointerType;this.lastDn={x:e.clientX,y:e.clientY,t:now(),pt};
     if(pt==='pen'){penAt=now();lastPen=[e.clientX,e.clientY];if(this.edit)penBits(e)}
     if(this.edit){const pg=this.pageAt(e);if(pg)this.curPg=pg}
     if(pt==='touch'||(pt==='pen'&&!this.edit)){
@@ -916,7 +967,16 @@ class Pane{
     if(this.pan&&ts.length===0){const p=this.pan;this.pan=null;if(now()-p.t<80){let vx=p.vx*16,vy=p.vy*16;
       const step=()=>{this.sc.scrollLeft-=vx;this.sc.scrollTop-=vy;vx*=.95;vy*=.95;this.mom=(Math.abs(vx)+Math.abs(vy)>.4)?requestAnimationFrame(step):0};this.mom=requestAnimationFrame(step)}}}
 }
-const eR=s=>Math.max((ES[cfg.eSize]||16)/s,3);
+function rangeAt(X,Y){let rg=null;try{if(document.caretRangeFromPoint)rg=document.caretRangeFromPoint(X,Y);else if(document.caretPositionFromPoint){const q=document.caretPositionFromPoint(X,Y);if(q){rg=document.createRange();rg.setStart(q.offsetNode,q.offset)}}}catch(_){}if(rg)rg.collapse(true);return rg}
+function selTo(rg){const sl=getSelection();sl.removeAllRanges();sl.addRange(rg)}
+function caretBox(){const sl=getSelection();if(!sl.rangeCount)return null;const r=sl.getRangeAt(0);const rs=r.getClientRects();if(rs.length)return rs[rs.length-1];
+  const c=r.startContainer,o=r.startOffset;if(c.nodeType===1){const nx=c.childNodes[o],pv=c.childNodes[o-1];
+    if(nx&&nx.nodeType===1){const b=nx.getBoundingClientRect();return{left:b.left,top:b.top,bottom:b.bottom}}
+    if(pv){const q=document.createRange();q.selectNode(pv);const b=q.getBoundingClientRect();return{left:b.right,top:b.top,bottom:b.bottom}}
+    const b=c.getBoundingClientRect(),cs=getComputedStyle(c);return{left:b.left+(parseFloat(cs.paddingLeft)||0),top:b.top+(parseFloat(cs.paddingTop)||0),bottom:b.top+(parseFloat(cs.paddingTop)||0)+LH}}
+  return null}
+const eSz=()=>{const v=cfg.eSize;return typeof v==='number'&&isFinite(v)?clamp(Math.round(v),ES_MIN,ES_MAX):(ES[v]||16)};
+const eR=s=>Math.max(eSz()/s,3);
 const srcOf=im=>im.a?(FBM?fbImg(im.a):'/_blob/'+encodeURIComponent(im.a)):(/^(data:image\/|blob:)/.test(im.src||'')?im.src:'');
 const PA=new Pane($('edp'),true),PB=new Pane($('rfp'),true);let ed=PA;PA.us=undoS;PA.rs=redoS;PB.us=[];PB.rs=[];PA.el.classList.add('act');
 
@@ -1025,7 +1085,9 @@ function openTP(t,btn){const p=$('tp');p.textContent='';const T=cfg.tools[t];
       segc('手ブレ補正',[[0,'オフ'],[1,'弱'],[2,'中'],[3,'強']],T.smooth,v=>{T.smooth=v;upd()});
       segc('先読み（強いほど追従が速い）',[[0,'オフ'],[1,'弱'],[2,'中'],[3,'強']],T.pred,v=>{T.pred=v;upd()})}
     else segc('引き方',[[0,'フリーハンド'],[1,'まっすぐ']],T.straight?1:0,v=>{T.straight=!!v;upd()})}
-  else if(t==='eraser'){segc('消し方',[['stroke','線ごと'],['partial','なぞった所だけ']],cfg.eMode,v=>{cfg.eMode=v;saveCfg()});segc('大きさ',[['s','小'],['m','中'],['l','大']],cfg.eSize,v=>{cfg.eSize=v;saveCfg()})}
+  else if(t==='eraser'){segc('消し方',[['stroke','線ごと'],['partial','なぞった所だけ']],cfg.eMode,v=>{cfg.eMode=v;saveCfg()});el('h4','大きさ');const pv=el('div');pv.className='epv';const ci=el('i',null,pv);const shw=v=>{ci.style.width=ci.style.height=v*2+'px';pv.style.height=Math.max(40,v*2+12)+'px'};shw(eSz());
+    const rr=el('div');rr.className='rv';const ri=el('input',null,rr);ri.type='range';ri.min=ES_MIN;ri.max=ES_MAX;ri.step=1;ri.value=eSz();ri.setAttribute('aria-label','消しゴムの大きさ');const ro=el('output',eSz()+'px',rr);
+    ri.oninput=()=>{const v=+ri.value;cfg.eSize=v;ro.textContent=v+'px';shw(v);saveCfg()}}
   else if(t==='lasso')el('p','囲むと選択。線や画像はタップでも選べる。選んだら移動・拡大・色変え・複製・削除、手書きは「文字化」で文字にできるよ。');
   else el('p','書いた線は残らず、少しすると消えるよ。説明や発表のときに。');
   const r=btn.getBoundingClientRect();p.classList.add('on');p.style.top=(r.bottom+8+p.offsetHeight<=innerHeight-8?r.bottom+8:Math.max(8,r.top-p.offsetHeight-8))+'px';p.style.left=clamp(r.left-10,8,innerWidth-p.offsetWidth-8)+'px';draw()}
@@ -1152,9 +1214,10 @@ function syncSet(){renderBtns();const B=v=>v?'on':'off',sv=()=>saveCfg();
   seg('sCur',B(cfg.cursor),v=>{cfg.cursor=v==='on';sv();ed.tipClear()});
   seg('sLat',B(cfg.ll===true),v=>{cfg.ll=v==='on';sv();ed.mkLive()});
   seg('sFinger',B(cfg.finger),v=>{cfg.finger=v==='on';sv();syncBtns()});
+  seg('sTapType',B(cfg.tapType!==false),v=>{cfg.tapType=v==='on';sv()});
   seg('sTap',B(cfg.tapUndo!==false),v=>{cfg.tapUndo=v==='on';sv()});
   seg('sEMode',cfg.eMode,v=>{cfg.eMode=v;sv()});
-  seg('sESize',cfg.eSize,v=>{cfg.eSize=v;sv()});
+  {const i=$('sESize'),o=$('sESizeO');i.min=ES_MIN;i.max=ES_MAX;i.step=1;i.value=eSz();o.textContent=eSz()+'px';i.oninput=()=>{cfg.eSize=+i.value;o.textContent=i.value+'px';sv()}}
   seg('sEHl',cfg.eHl==='m'?'m':'all',v=>{cfg.eHl=v;sv()});
   seg('sEBack',B(cfg.eBack),v=>{cfg.eBack=v==='on';sv()});
   seg('sLasso',cfg.lassoImg===false?'ink':'all',v=>{cfg.lassoImg=v==='all';sv()});
