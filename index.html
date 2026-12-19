@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>手書きノート</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#15181d">
+<link rel="icon" href="icon-192.png">
 <meta name="claude:search" content="A notebook app whose pages mix typed text, pen ink and images, with PDF import for annotating. Write with a stylus using a flat-nib calligraphy pen or a highlighter; lasso to move or recolor ink; hold at the end of a stroke to snap it into a line, circle or polygon; tap anywhere to type there, aligned to rows and grid squares; adjustable eraser size; teachable pen buttons. It opens on a home screen of note cards with search. Open notes sit in tabs; drag one onto the page to split the screen between two notes. Pages show one at a time or as a two-page spread. Like StarNote or GoodNotes.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700&display=swap">
@@ -41,6 +44,7 @@ body.hdmv #tbr{display:flex}body.hdmv #hd{display:none}body.hdmv #tbr #tlist{dis
 .wd i{background:var(--ink);box-shadow:none}
 .wd[aria-pressed=true]{background:#ffffff1f}
 .tt{font-weight:700;font-size:17px}
+body.zlock #zo,body.zlock #zi,body.zlock #zl{opacity:.35}
 #zl{flex:none;min-width:56px;height:44px;border:0;background:transparent;border-radius:10px;color:var(--mut);font-size:13px}
 #hd{padding:3px 6px;gap:4px}#tb{padding:1px 6px 4px}
 #hd .b,#tb .b{width:38px;height:38px}#hd .b svg,#tb .b svg{width:20px;height:20px}
@@ -108,6 +112,7 @@ body.mini #mini{display:flex}body.mini #tb{display:none}body.home #mini{display:
   <button class="b" id="zo" aria-label="縮小"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
   <button id="zl" aria-label="幅に合わせる">100%</button>
   <button class="b" id="zi" aria-label="拡大"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button class="b" id="zk" aria-pressed="false" aria-label="ズーム倍率をロック"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path id="zkp" d="M8 11V8a4 4 0 0 1 8 0"/></svg></button>
   <span class="sep"></span>
   <button class="b" id="tmin" aria-label="ツールバーを小さくする"><svg viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg></button>
 </div>
@@ -509,6 +514,7 @@ if(!cfg.btn||typeof cfg.btn!=='object'){const s=cfg.side==='eraser'||cfg.side===
   cfg.btn={b2:s,b4:'toggle',b32:cfg.tail==='none'?'none':'hold-eraser'}}
 if(!cfg.keys||typeof cfg.keys!=='object')cfg.keys={};delete cfg.lowlat;
 const saveCfg=()=>LS.set('nb_cfg',cfg);
+let posM=null;const POS=()=>posM||(posM=LS.get('nb_pos',{})||{});
 const TD={pen:{c:PEN_C[0],w:2.3,pres:true,smooth:1,pred:2},cal:{c:PEN_C[0],w:2.4,pres:true,smooth:1,pred:2,nib:45},marker:{c:MK_C[0],w:18,straight:false}};
 {const o=cfg.tools||{};cfg.tools={};for(const k in TD){const m={};if(k!=='marker'){if(typeof cfg.pressure==='boolean')m.pres=cfg.pressure;if(cfg.smooth!=null)m.smooth=+cfg.smooth;if(cfg.predict!=null)m.pred=+cfg.predict}if(k==='cal'&&cfg.nib)m.nib=+cfg.nib;cfg.tools[k]=Object.assign({},TD[k],m,o[k]||{})}}
 const TO=k=>cfg.tools[k==='m'?'marker':k==='c'?'cal':'pen'];
@@ -655,7 +661,7 @@ class Pane{
     this.ic=el.querySelector('.ink').getContext('2d');
     if(edit){this.lc=this.cx(el.querySelector('.live'));this.tc=this.cx(el.querySelector('.tip'));this.selui=el.querySelector('.selui');this.sbox=el.querySelector('.sbox');this.smenu=el.querySelector('.smenu');this.initSel()}
     const sc=this.sc;
-    sc.addEventListener('scroll',()=>this.render(),{passive:true});
+    sc.addEventListener('scroll',()=>{this.render();clearTimeout(this.posT);this.posT=setTimeout(()=>this.savePos(),300)},{passive:true});
     sc.addEventListener('pointerdown',e=>this.down(e),{capture:true});
     sc.addEventListener('pointermove',e=>{const c=this.cur;if(c&&c.pid===e.pointerId&&e.getPredictedEvents){const pe=e.getPredictedEvents();if(pe.length)c.pe=pe}if(this.state(e))return;if(!RAW)this.track(e)});
     if(RAW)sc.addEventListener('pointerrawupdate',e=>this.track(e));
@@ -663,7 +669,7 @@ class Pane{
     sc.addEventListener('pointerup',e=>this.up(e));sc.addEventListener('pointercancel',e=>this.up(e));
     sc.addEventListener('pointerleave',e=>{if(e.pointerType==='pen'&&!this.cur&&this.edit)this.tipClear()});
     sc.addEventListener('contextmenu',e=>{if(now()-penAt<1500||this.cur)e.preventDefault()});
-    sc.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();this.fit=false;this.setZoom(this.s*Math.exp(-e.deltaY*.002),e.clientX,e.clientY)},{passive:false});
+    sc.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();if(cfg.zLock)return;this.fit=false;this.setZoom(this.s*Math.exp(-e.deltaY*.002),e.clientX,e.clientY)},{passive:false});
     new ResizeObserver(()=>this.resize()).observe(this.view);
     el.addEventListener('pointerdown',()=>activate(this),{capture:true});el.addEventListener('focusin',()=>activate(this));
     const pc=el.querySelector('.pcl');if(pc)pc.onclick=()=>closeSide(this);
@@ -678,7 +684,7 @@ class Pane{
   resize(){if(!this.view.offsetWidth)return;const r=this.view.getBoundingClientRect();this.er=r;
     const cs=[this.ic.canvas];if(this.edit&&!this.cur)cs.push(this.lc.canvas,this.tc.canvas);
     for(const c of cs){c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr)}
-    if(this.fit&&this.note)this.s=this.fitS();if(this.note)this.layout();this.render()}
+    if(this.fit&&this.note)this.s=this.fitS();if(this.note){this.layout();if(this.want)this.applyPos()}this.render()}
   req(){if(!this.rq)this.rq=requestAnimationFrame(()=>{this.rq=0;this.render()})}
   render(){if(this.rq){cancelAnimationFrame(this.rq);this.rq=0}
     const c=this.ic,cv=c.canvas;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);if(!this.note)return;
@@ -695,7 +701,18 @@ class Pane{
   build(note){this.clearSel();this.pw.textContent='';this.note=note;this.curPg=note.pages[0]||null;this.addBtn=null;
     for(const p of note.pages)this.addPageDom(p);
     if(this.edit&&!note.inf){const b=document.createElement('button');b.className='addpg';b.textContent='＋ ページを追加';b.onclick=()=>this.addPage(true);this.pw.append(b);this.addBtn=b}
-    this.renumber();this.applyPaper();if(this.fit)this.s=this.fitS();this.layout();this.sc.scrollTop=0;this.sc.scrollLeft=0;this.render()}
+    this.renumber();this.applyPaper();
+    const ps=POS()[note.id];this.want=ps||{i:0,fy:0,fx:0};if(ps&&!cfg.zLock){if(ps.fit)this.fit=true;else if(ps.s){this.fit=false;this.s=clamp(ps.s,.15,3)}}
+    if(this.fit)this.s=this.fitS();this.layout();this.sc.scrollTop=0;this.sc.scrollLeft=0;this.applyPos();this.render()}
+  // where in the note the view is: top-left corner as (page index, offset inside that page in page units)
+  savePos(){const n=this.note;if(!n||!n.id||this.want||!this.sc.clientHeight||!n.pages.length)return;const sr=this.sc.getBoundingClientRect(),s=this.s;
+    let i=0;for(let k=0;k<n.pages.length;k++){const b=n.pages[k].slot.getBoundingClientRect();i=k;if(b.bottom>sr.top+1)break}
+    const b=n.pages[i].slot.getBoundingClientRect(),m=POS();m[n.id]={i,fy:Math.round((sr.top-b.top)/s),fx:Math.round((sr.left-b.left)/s),s:+s.toFixed(3),fit:!!this.fit,t:Date.now()};
+    const ks=Object.keys(m);if(ks.length>300)ks.sort((a,b)=>m[a].t-m[b].t).slice(0,ks.length-300).forEach(k=>delete m[k]);LS.set('nb_pos',m)}
+  applyPos(){const w=this.want,n=this.note;if(!w||!n||!this.sc.clientHeight)return;const pg=n.pages[clamp(w.i|0,0,n.pages.length-1)];if(!pg)return;
+    const sr=this.sc.getBoundingClientRect(),b=pg.slot.getBoundingClientRect(),s=this.s;
+    this.sc.scrollTop+=b.top-sr.top+(w.fy||0)*s;if(w.fx>0||n.inf)this.sc.scrollLeft+=b.left-sr.left+(w.fx||0)*s;
+    requestAnimationFrame(()=>{if(this.want===w)this.want=null})}
   addPageDom(p){const slot=document.createElement('div');slot.className='slot';const pg=document.createElement('div');
     const tx=document.createElement('div');tx.className='tx';if(this.edit){tx.contentEditable='true';tx.spellcheck=false}
     const il=document.createElement('div');il.className='imgs';const pn=document.createElement('span');pn.className='pn';
@@ -959,7 +976,7 @@ class Pane{
     else if(ts.length===1){this.pinch=null;this.pan={x:ts[0].x,y:ts[0].y,t:now(),vx:0,vy:0}}}
   gmove(){const ts=this.liveT(),sc=this.sc;
     if(this.pinch&&ts.length>=2){const p=this.pinch,[a,b]=ts;const d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
-      sc.scrollLeft-=cx-p.cx;sc.scrollTop-=cy-p.cy;p.cx=cx;p.cy=cy;if(p.d>10){this.fit=false;this.setZoom(p.s0*d/p.d,cx,cy)}}
+      sc.scrollLeft-=cx-p.cx;sc.scrollTop-=cy-p.cy;p.cx=cx;p.cy=cy;if(p.d>10&&!cfg.zLock){this.fit=false;this.setZoom(p.s0*d/p.d,cx,cy)}}
     else if(this.pan&&ts.length===1){const p=this.pan,t=ts[0],n=now(),dt=Math.max(1,n-p.t),dx=t.x-p.x,dy=t.y-p.y;
       sc.scrollLeft-=dx;sc.scrollTop-=dy;p.vx=.7*(dx/dt)+.3*p.vx;p.vy=.7*(dy/dt)+.3*p.vy;p.x=t.x;p.y=t.y;p.t=n}}
   gend(){const ts=this.liveT();
@@ -1202,8 +1219,11 @@ $('mini').addEventListener('pointerdown',e=>{if(e.target.closest('button'))retur
   const up=()=>{m.removeEventListener('pointermove',mv);m.removeEventListener('pointerup',up);m.removeEventListener('pointercancel',up);saveCfg()};
   m.addEventListener('pointermove',mv);m.addEventListener('pointerup',up);m.addEventListener('pointercancel',up)});
 addEventListener('resize',placeMini);
-$('zi').onclick=()=>{ed.fit=false;ed.setZoom(ed.s*1.2)};$('zo').onclick=()=>{ed.fit=false;ed.setZoom(ed.s/1.2)};
-$('zl').onclick=()=>{ed.fit=true;ed.setZoom(ed.fitS())};
+$('zi').onclick=()=>{if(cfg.zLock)return zkNudge();ed.fit=false;ed.setZoom(ed.s*1.2)};$('zo').onclick=()=>{if(cfg.zLock)return zkNudge();ed.fit=false;ed.setZoom(ed.s/1.2)};
+const zkSync=()=>{const on=!!cfg.zLock;$('zk').setAttribute('aria-pressed',on);$('zk').setAttribute('aria-label',on?'ズーム倍率のロックを解除':'ズーム倍率をロック');$('zkp').setAttribute('d',on?'M8 11V8a4 4 0 0 1 8 0v3':'M8 11V8a4 4 0 0 1 8 0');document.body.classList.toggle('zlock',on)};
+const zkNudge=()=>{const b=$('zk');b.animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:260})};
+$('zk').onclick=()=>{cfg.zLock=!cfg.zLock;saveCfg();zkSync()};zkSync();
+$('zl').onclick=()=>{if(cfg.zLock)return zkNudge();ed.fit=true;ed.setZoom(ed.fitS())};
 $('fs').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){hint('ここでは全画面にできなかった')}};
 
 /* ---------- settings ---------- */
@@ -1319,7 +1339,7 @@ async function save(){clearTimeout(svT);await ready;if(saving){again=true;return
   saving=false;const more=PA.dM||PB.dM;if(again||more){again=false;if(more)sched()}}
 async function flush(){clearTimeout(svT);let g=0;while(saving&&g++<200)await new Promise(r=>setTimeout(r,50));if(PA.dM||PA.dI||PB.dM||PB.dI)await save()}
 function upsert(id,m){const i=notes.findIndex(x=>x.id===id),o=Object.assign({},m,{id});if(i<0)notes.unshift(o);else notes[i]=o;notes.sort((a,b)=>(b.upd||0)-(a.upd||0));renderList();renderTabs()}
-addEventListener('pagehide',()=>{save()});document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+addEventListener('pagehide',()=>{PA.savePos();PB.savePos();save()});document.addEventListener('visibilitychange',()=>{if(document.hidden){PA.savePos();PB.savePos();save()}});
 
 /* ---------- notes ---------- */
 const cleanImgs=l=>(Array.isArray(l)?l:[]).filter(i=>i&&typeof i.id==='string').map(i=>i.k==='t'?{id:i.id,k:'t',text:String(i.text||'').slice(0,20000),fs:clamp(+i.fs||20,6,300),c:/^#[0-9a-f]{6}$/i.test(i.c||'')?i.c:'#1d2330',x:+i.x||0,y:+i.y||0,w:+i.w||100,h:+i.h||30}:{id:i.id,a:String(i.a||''),src:String(i.src||''),x:+i.x||0,y:+i.y||0,w:+i.w||100,h:+i.h||100});
@@ -1334,7 +1354,7 @@ async function loadNote(m){let str='';try{str=await getInk(m.id,m.inkN||0)}catch
   else{const by=new Map(pages.map(p=>[p.id,p]));for(const st of strokes){const p=by.get(st.g)||pages[0];st.g=p.id;p.ink.push(st)}}
   return{id:m.id,saved:true,inkN:m.inkN||0,title:String(m.title||''),paper,pages,inf:!!(m.inf&&m.v===2)}}
 function showIn(p,n,tab){const old=p.note,other=p===PA?PB:PA;if(old&&old!==n&&!old.saved&&other.note!==old)dropTab(old.id);p.dM=p.dI=false;
-  if(p===ed){undoS=[];redoS=[];p.us=undoS;p.rs=redoS;ub()}else{p.us=[];p.rs=[]}p.fit=true;p.build(n);if(tab!==false)addTab(n.id);renderList();renderTabs()}
+  if(p===ed){undoS=[];redoS=[];p.us=undoS;p.rs=redoS;ub()}else{p.us=[];p.rs=[]}p.savePos();p.fit=true;p.build(n);if(tab!==false)addTab(n.id);renderList();renderTabs()}
 function show(n){showIn(ed,n)}
 function newNote(inf,silent,pane){showIn(pane||ed,{id:rid('n'),saved:false,inkN:0,title:'',paper:inf?(['blank','grid','dot'].includes(cfg.infPaper)?cfg.infPaper:'grid'):cfg.paper,inf:!!inf,pages:[inf?{id:rid('p'),html:'',imgs:[],ink:[],W:2400,H:2400}:{id:rid('p'),html:'',imgs:[],ink:[]}]},!silent)}
 async function openNote(id,p){p=p||ed;await flush();const m=notes.find(x=>x.id===id);if(!m)return;
@@ -1355,7 +1375,7 @@ function renderList(){const q=$('q').value.trim().toLowerCase(),box=$('nl');box.
     c.append(b,del);box.append(c)}
   if(!box.children.length){const e=document.createElement('div');e.className='empty';e.textContent=notes.length?'見つからなかった':'まだノートはないよ。上の「＋ ノート」から始めよう';box.append(e)}}
 const HIST=!window.claude;const isHome=()=>document.body.classList.contains('home');
-function goHome(){if(isHome())return;flush();if(ed.sel)ed.clearSel();closeSet();const ae=document.activeElement;if(ae&&ae.blur)ae.blur();renderList();document.body.classList.add('home')}
+function goHome(){if(isHome())return;PA.savePos();flush();if(ed.sel)ed.clearSel();closeSet();const ae=document.activeElement;if(ae&&ae.blur)ae.blur();renderList();document.body.classList.add('home')}
 function openDr(){goHome()}
 function closeDr(){if(!isHome())return;closeSet();document.body.classList.remove('home');if(HIST)try{history.pushState({ed:1},'')}catch(e){}}
 $('menu').onclick=()=>{if(HIST&&history.state&&history.state.ed)history.back();else goHome()};
