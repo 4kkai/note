@@ -434,8 +434,10 @@ body.home #home{display:flex}
     <h4 class="barO">帯の位置</h4>
     <div class="seg barO" id="sTb"><button data-v="top">上</button><button data-v="bottom">下</button></div>
     <h3>ページ表示</h3>
-    <h4>ページの並べ方</h4>
-    <div class="seg" id="sView"><button data-v="single">1ページずつ</button><button data-v="spread">見開き</button></div>
+    <div id="sViewN"><h4 id="sViewL">このノートの並べ方（ノートごとに覚える）</h4>
+    <div class="seg" id="sView"><button data-v="single">1ページずつ</button><button data-v="spread">見開き</button></div></div>
+    <h4>まだ選んでないノートとPDFの並べ方</h4>
+    <div class="seg" id="sViewD"><button data-v="single">1ページずつ</button><button data-v="spread">見開き</button></div>
     <h4>画面分割の大きさ（左：右。境目のドラッグでも変えられる）</h4>
     <div class="seg" id="sSplitR"><button data-v="0.3">3:7</button><button data-v="0.4">4:6</button><button data-v="0.5">5:5</button><button data-v="0.6">6:4</button><button data-v="0.7">7:3</button></div>
     <h4>ページ番号</h4>
@@ -468,7 +470,7 @@ body.home #home{display:flex}
     <h3>リセット</h3>
     <p class="note">設定だけを最初の状態に戻す。ノートは消えないよ。</p>
     <div class="prow"><button id="cfgReset">設定を最初に戻す</button></div>
-    <p class="note" style="margin-top:16px">手書きノート 2026.12.22-4</p>
+    <p class="note" style="margin-top:16px">手書きノート 2026.12.22-5</p>
   </section>
   <section data-t="data">
   <div id="syncSec" hidden>
@@ -612,6 +614,7 @@ body.tray #tray[data-d=l],body.tray #tray[data-d=r]{flex-direction:column;width:
 #tray.drag{cursor:grabbing;box-shadow:inset 0 1px 0 #ffffff38,0 18px 44px #10182070}
 #tsnap{position:fixed;z-index:11;border-radius:20px;background:#1f5fd638;border:2px solid #1f5fd6;pointer-events:none}
 #tsnap.on{display:block}
+#set [hidden]{display:none!important}
 #tmenu{width:min(300px,calc(100vw - 20px))}#tmenu.on,#mpop.on{display:block}
 .trs h4{margin:12px 0 6px;font-size:13px;color:var(--mut);font-weight:400}.trs h4:first-child{margin-top:0}
 .trs p{margin:10px 0 0!important;font-size:12.5px;line-height:1.55;color:var(--mut)}
@@ -850,7 +853,7 @@ class Pane{
   }
   cx(cv){return cfg.ll===true?ctx2d(cv):cv.getContext('2d')}
   mkLive(){if(!this.edit||this.cur)return;const re=k=>{const old=k.canvas,cv=old.cloneNode(false);cv.width=old.width;cv.height=old.height;cv.style.visibility='';old.replaceWith(cv);return this.cx(cv)};this.lc=re(this.lc);this.tc=re(this.tc);this.tipR=null}
-  cols(){return this.note&&this.note.inf?1:cfg.view==='spread'?2:1}
+  cols(){return viewOf(this.note)==='spread'?2:1}
   fitS(){const c=this.cols();if(TR())return clamp(this.sc.clientWidth/(PW*c+24*(c-1)),.15,cfg.full===false?1.4:4);return clamp((this.sc.clientWidth-PAD*2-24*(c-1)*.8)/(PW*c+24*(c-1)*.2),.15,1.4)}
   layout(){const s=this.s,c=this.cols();this.pw.style.gridTemplateColumns=`repeat(${c},max-content)`;this.pw.style.gap=24*s+'px';this.pw.style.setProperty('--s',s);
     if(this.note)for(const pg of this.note.pages){pg.slot.style.width=(pg.W||PW)*s+'px';pg.slot.style.height=(pg.H||PH)*s+'px';pg.el.style.transform=`scale(${s})`}
@@ -1389,13 +1392,24 @@ function openTP(t,btn){const p=$('tp');p.textContent='';const T=cfg.tools[t];
   else el('p','書いた線は残らず、少しすると消えるよ。説明や発表のときに。');
   const r=btn.getBoundingClientRect();p.classList.add('on');if(btn.closest('#tray')){besideTray(p,r);draw();return}p.style.top=(r.bottom+8+p.offsetHeight<=innerHeight-8?r.bottom+8:Math.max(8,r.top-p.offsetHeight-8))+'px';p.style.left=clamp(r.left-10,8,innerWidth-p.offsetWidth-8)+'px';draw()}
 document.addEventListener('pointerdown',e=>{if($('tp').classList.contains('on')&&!e.target.closest('#tp,[data-tool],#tray .dot'))closeTP();if($('tmenu').classList.contains('on')&&!e.target.closest('#tmenu,#tgrip'))closeTm();if($('mpop').classList.contains('on')&&!e.target.closest('#mpop,#more'))closeMp();if($('tdd').classList.contains('on')&&!e.target.closest('#tdd,#tlist,body.tray.tlist .tab'))closeTdd()});
-function syncBtns(){$('fg').setAttribute('aria-pressed',cfg.finger);$('vw').setAttribute('aria-pressed',cfg.view==='spread');$('sp').setAttribute('aria-pressed',!!cfg.split);document.body.classList.toggle('split',!!cfg.split);applySplitR()}
+function syncBtns(){$('fg').setAttribute('aria-pressed',cfg.finger);syncVw();$('sp').setAttribute('aria-pressed',!!cfg.split);document.body.classList.toggle('split',!!cfg.split);applySplitR()}
 $('fg').onclick=()=>{cfg.finger=!cfg.finger;saveCfg();syncBtns();hint(cfg.finger?'指・マウスでも描ける（2本指でスクロール）':'指はスクロールとタイプ、描くのはペンだけ')};
-function setView(v){cfg.view=v;saveCfg();syncBtns();for(const p of [PA,PB]){p.fit=true;p.resize()}}
-$('vw').onclick=()=>setView(cfg.view==='spread'?'single':'spread');
+/* one page / spread is remembered per note (note.view). cfg.view is only the starting point for notes where nothing was chosen. */
+function viewOf(n){return n&&n.inf?'single':n&&n.view||(cfg.view==='spread'?'spread':'single')}
+function syncVw(){$('vw').setAttribute('aria-pressed',viewOf(ed&&ed.note)==='spread')}
+function reView(p){if(!p.note)return;p.savePos();const w=POS()[p.note.id];p.fit=true;if(w)p.want={i:w.i,fy:w.fy,fx:0};p.resize()} // stay on the page being read
+function setView(v){const p=ed,n=p.note;if(!n)return;if(n.inf){hint('無限キャンバスには見開きがないよ');return}
+  if(viewOf(n)===v&&n.view===v)return;const same=viewOf(n)===v;n.view=v;syncVw();if(!same)reView(p);saveView(p)}
+function setViewDef(v){const was=[PA,PB].map(p=>viewOf(p.note));cfg.view=v;saveCfg();syncVw();[PA,PB].forEach((p,i)=>{if(p.note&&viewOf(p.note)!==was[i])reView(p)})}
+// saved without touching the note's date, so looking at an old note in spread view doesn't move it to the top of the list
+async function saveView(p){const n=p.note;if(!n.saved)return;await ready;if(saving||p.dM||p.dI){if(p.note===n)dirty(p);return}
+  const m=notes.find(x=>x.id===n.id);if(!m)return;saving=true;
+  try{const o=Object.assign({},m,{view:n.view});delete o.id;await putMeta(n.id,o);m.view=n.view}catch(e){console.error(e);if(p.note===n)p.dM=true}
+  saving=false;if(again||PA.dM||PB.dM){again=false;sched()}}
+$('vw').onclick=()=>setView(viewOf(ed.note)==='spread'?'single':'spread');
 $('sp').onclick=()=>setSplit(!cfg.split);
 /* ---------- panes, tabs, split ---------- */
-function activate(p){if(!p||p===ed)return;ed.us=undoS;ed.rs=redoS;ed.clearSel();ed.tipClear();closeTP();ed=p;undoS=p.us||(p.us=[]);redoS=p.rs||(p.rs=[]);ub();
+function activate(p){if(!p||p===ed)return;ed.us=undoS;ed.rs=redoS;ed.clearSel();ed.tipClear();closeTP();ed=p;undoS=p.us||(p.us=[]);redoS=p.rs||(p.rs=[]);ub();syncVw();
   PA.el.classList.toggle('act',ed===PA);PB.el.classList.toggle('act',ed===PB);renderTabs()}
 function applySplitR(){$('stage').style.setProperty('--sr',clamp(+cfg.splitR||.5,.2,.8))}
 const isPort=()=>matchMedia('(max-aspect-ratio:1/1)').matches;
@@ -1580,7 +1594,8 @@ function syncSet(){renderBtns();syncPdfSrc();const B=v=>v?'on':'off',sv=()=>save
   seg('sLasso',cfg.lassoImg===false?'ink':'all',v=>{cfg.lassoImg=v==='all';sv()});
   seg('sGlass',cfg.glass==='off'?'off':'on',v=>{cfg.glass=v;sv();applyLook()});
   seg('sTone',cfg.tone||'w',v=>{cfg.tone=v;sv();applyLook()});
-  seg('sView',cfg.view,v=>setView(v));
+  {const n=ed.note;$('sViewN').hidden=isHome()||!n||!!n.inf;$('sViewL').textContent='この'+(n&&n.pages.some(p=>p.bg)?'PDF':'ノート')+'の並べ方（1つずつ覚える）'}
+  seg('sView',viewOf(ed.note),v=>setView(v));seg('sViewD',cfg.view==='spread'?'spread':'single',v=>{setViewDef(v);syncSet()});
   seg('sPn',B(cfg.pn!==false),v=>{cfg.pn=v==='on';sv();applyLook()});
   seg('sHz',cfg.hz||'on',v=>{cfg.hz=v;sv();hzSync()});hzWatch();
   seg('sWake',B(cfg.wake),v=>{cfg.wake=v==='on';sv();if(cfg.wake&&!('wakeLock' in navigator))hint('この画面では使えないみたい');wake()});
@@ -1669,7 +1684,7 @@ function sched(){status('編集中');clearTimeout(svT);svT=setTimeout(save,900)}
 const r1=v=>Math.round(v*10)/10;
 const keepImg=i=>i.k==='t'||i.a||/^data:image\//.test(i.src||'');
 const outImg=i=>i.k==='t'?{id:i.id,k:'t',text:i.text,fs:i.fs,c:i.c,x:r1(i.x),y:r1(i.y),w:r1(i.w),h:r1(i.h)}:Object.assign({id:i.id,a:i.a||'',src:i.a?'':i.src,x:r1(i.x),y:r1(i.y),w:r1(i.w),h:r1(i.h)},i.z==='f'?{z:'f'}:{});
-function metaOf(n){return{v:2,inf:!!n.inf,pdf:!!n.pdf||n.pages.some(p=>p.bg),th:n.th||'',src:n.src?{k:n.src.k||'',a:n.src.a||''}:null,title:String(n.title||'').trim(),paper:n.paper,inkN:n.inkN||0,upd:Date.now(),
+function metaOf(n){return{v:2,inf:!!n.inf,pdf:!!n.pdf||n.pages.some(p=>p.bg),th:n.th||'',src:n.src?{k:n.src.k||'',a:n.src.a||''}:null,title:String(n.title||'').trim(),paper:n.paper,view:n.view||'',inkN:n.inkN||0,upd:Date.now(),
   tx:n.pages.map(p=>p.tx?p.tx.innerText:'').join(' ').replace(/\s+/g,' ').trim().slice(0,1500),
   pages:n.pages.map(p=>{const o={id:p.id,html:p.tx?p.tx.innerHTML:(p.html||''),imgs:p.imgs.filter(keepImg).map(outImg)};if(n.inf){o.W=p.W|0;o.H=p.H|0}if(p.bg&&(keepImg(p.bg)||n.src&&p.bg.n))o.bg={a:p.bg.a||'',src:p.bg.a?'':p.bg.src||'',w:p.bg.w|0,h:p.bg.h|0,n:p.bg.n|0};return o})}}
 function localAll(){return LS.get('nb_notes',{})}
@@ -1712,9 +1727,9 @@ async function loadNote(m){let str='';try{str=await getInk(m.id,m.inkN||0)}catch
     for(const i of imgs){const k=clamp(Math.floor(i.y/PH),0,n-1);i.y-=k*PH;pages[k].imgs.push(i)}
     for(const st of strokes){const k=clamp(Math.floor((st.bb[1]+st.w)/PH),0,n-1);if(k)shiftStroke(st,-k*PH);st.g=pages[k].id;pages[k].ink.push(st)}}
   else{const by=new Map(pages.map(p=>[p.id,p]));for(const st of strokes){const p=by.get(st.g)||pages[0];st.g=p.id;p.ink.push(st)}}
-  return{id:m.id,saved:true,inkN:m.inkN||0,title:String(m.title||''),paper,pages,pdf:isPdf(m),src:cleanSrc(m.src),th:okTh(m.th)||okTh(thL[m.id]),inf:!!(m.inf&&m.v===2)}}
+  return{id:m.id,saved:true,inkN:m.inkN||0,title:String(m.title||''),paper,view:m.view==='spread'||m.view==='single'?m.view:'',pages,pdf:isPdf(m),src:cleanSrc(m.src),th:okTh(m.th)||okTh(thL[m.id]),inf:!!(m.inf&&m.v===2)}}
 function showIn(p,n,tab){const old=p.note,other=p===PA?PB:PA;if(old&&old!==n&&!old.saved&&other.note!==old)dropTab(old.id);p.dM=p.dI=false;
-  if(p===ed){undoS=[];redoS=[];p.us=undoS;p.rs=redoS;ub()}else{p.us=[];p.rs=[]}p.savePos();p.fit=true;p.build(n);if(tab!==false)addTab(n.id);renderList();renderTabs()}
+  if(p===ed){undoS=[];redoS=[];p.us=undoS;p.rs=redoS;ub()}else{p.us=[];p.rs=[]}p.savePos();p.fit=true;p.build(n);syncVw();if(tab!==false)addTab(n.id);renderList();renderTabs()}
 function show(n){showIn(ed,n)}
 function newNote(inf,silent,pane){showIn(pane||ed,{id:rid('n'),saved:false,inkN:0,title:'',paper:inf?(['blank','grid','dot'].includes(cfg.infPaper)?cfg.infPaper:'grid'):cfg.paper,inf:!!inf,pages:[inf?{id:rid('p'),html:'',imgs:[],ink:[],W:2400,H:2400}:{id:rid('p'),html:'',imgs:[],ink:[]}]},!silent)}
 async function openNote(id,p){p=p||ed;await flush();const m=notes.find(x=>x.id===id);if(!m)return;
