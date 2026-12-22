@@ -160,6 +160,7 @@ body.split .pane.act .view{box-shadow:inset 0 0 0 2px #ffd40070}
 .pg.grid{background-image:linear-gradient(90deg,var(--grid) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px);background-size:32px 32px}
 .pg.dot{background-image:radial-gradient(circle,#bcc7d6 1.4px,transparent 1.6px);background-size:32px 32px;background-position:16px 16px}
 .bgimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-select:none;user-select:none}
+.hq{position:absolute;pointer-events:none}
 .tx{position:absolute;inset:0;padding:64px 48px 64px 72px;outline:0;color:#1d2330;font:18px/32px "Zen Kaku Gothic New",sans-serif;font-weight:400;caret-color:var(--blue);overflow:hidden;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
 .pg.blank .tx,.pg.pdf .tx{padding-left:48px}
 .tx{--cw:18px;white-space:pre-wrap;tab-size:var(--cw)}.pg.grid .tx,.pg.dot .tx{padding-left:71px;--cw:32px}
@@ -422,6 +423,7 @@ body.home #home{display:flex}
     <h4 class="nonly">紙</h4>
     <div class="seg nonly" id="sPaper"><button data-v="blank">無地</button><button data-v="lined">罫線</button><button data-v="grid">方眼</button><button data-v="dot">ドット</button></div>
     <div class="prow nonly"><button id="pAdd">＋ ページを追加</button><button id="pDel">今のページを削除</button></div>
+    <div id="pdfSrc" class="nonly" hidden><h4>PDFの拡大表示</h4><p class="note" id="pdfSrcT"></p><div class="prow"><button id="pdfSrcB">元のPDFを選ぶ</button></div></div>
     <h3>新しいノート</h3>
     <h4>最初の紙</h4>
     <div class="seg" id="sNewPaper"><button data-v="blank">無地</button><button data-v="lined">罫線</button><button data-v="grid">方眼</button><button data-v="dot">ドット</button></div>
@@ -438,7 +440,7 @@ body.home #home{display:flex}
     <h3>リセット</h3>
     <p class="note">設定だけを最初の状態に戻す。ノートは消えないよ。</p>
     <div class="prow"><button id="cfgReset">設定を最初に戻す</button></div>
-    <p class="note" style="margin-top:16px">手書きノート 2026.12.22</p>
+    <p class="note" style="margin-top:16px">手書きノート 2026.12.22-2</p>
   </section>
   <section data-t="data">
   <div id="syncSec" hidden>
@@ -465,6 +467,7 @@ body.home #home{display:flex}
 </div>
 <input type="file" id="fi" accept="image/*" multiple hidden>
 <input type="file" id="fp" accept="application/pdf,.pdf" hidden>
+<input type="file" id="fpa" accept="application/pdf,.pdf" hidden>
 
 <style>
 /* ---------- Liquid Glass look (body.glass). Blur only on panels shown while not writing. ---------- */
@@ -705,7 +708,7 @@ class Pane{
     if(this.fit&&this.note)this.s=this.fitS();if(this.note){this.layout();if(this.want)this.applyPos()}this.render()}
   req(){if(!this.rq)this.rq=requestAnimationFrame(()=>{this.rq=0;this.render()})}
   render(){if(this.rq){cancelAnimationFrame(this.rq);this.rq=0}
-    const c=this.ic,cv=c.canvas;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);if(!this.note)return;
+    const c=this.ic,cv=c.canvas;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);if(!this.note)return;this.sharpSoon();
     const er=this.view.getBoundingClientRect(),s=this.s,sel=this.sel;this.er=er;
     for(const pg of this.note.pages){const r=pg.slot.getBoundingClientRect();
       if(sel&&sel.pg===pg)this.placeSel(r,er);
@@ -716,7 +719,41 @@ class Pane{
       for(const st of pg.ink){if(xf&&sel.ids.has(st.id)){c.save();c.translate(xf.ax+xf.dx,xf.ay+xf.dy);c.scale(xf.k,xf.k);c.translate(-xf.ax,-xf.ay);paint(c,st);c.restore();continue}
         const b=st.bb;if(b[3]<y0||b[1]>y1||b[2]<x0||b[0]>x1)continue;paint(c,st)}
       c.restore()}}
-  build(note){this.clearSel();this.pw.textContent='';this.note=note;this.curPg=note.pages[0]||null;this.addBtn=null;
+  /* --- PDF pages: once scrolling or zooming settles, redraw the part on screen from the original file at screen resolution.
+     The page image from the import stays underneath, so there is always something to see. --- */
+  sharpSoon(){const n=this.note;if(!n||!n.pages.some(p=>p.bg))return;clearTimeout(this.hqT);this.hqT=setTimeout(()=>this.sharp(),120)}
+  sharp(){const n=this.note;if(!n||!this.view.offsetWidth)return;if(this.cur){this.sharpSoon();return}
+    const er=this.view.getBoundingClientRect(),s=this.s,want=s*dpr;
+    for(const pg of n.pages){const bg=pg.bg;if(!bg)continue;const r=pg.slot.getBoundingClientRect();
+      if(r.bottom<=er.top||r.top>=er.bottom||r.right<=er.left||r.left>=er.right){this.unsharp(pg);continue}
+      const k=Math.min(PW/(bg.w||PW),PH/(bg.h||PH)),pic=bg.a||bg.src||bg.url;
+      if(!n.src||!bg.n){if(pic&&!this.fit&&s>this.fitS()*1.25&&want>1.3/k)tipPdf(n);continue}
+      if(pic&&want<=1.05/k){this.unsharp(pg);continue}
+      const bw=(bg.w||PW)*k,bh=(bg.h||PH)*k,X0=(PW-bw)/2,Y0=(PH-bh)/2;
+      const v=[(er.left-r.left)/s,(er.top-r.top)/s,(er.right-r.left)/s,(er.bottom-r.top)/s];
+      const cut=m=>{const mx=(v[2]-v[0])*m,my=(v[3]-v[1])*m;return[Math.max(X0,v[0]-mx),Math.max(Y0,v[1]-my),Math.min(X0+bw,v[2]+mx),Math.min(Y0+bh,v[3]+my)]};
+      const see=cut(0);if(see[2]-see[0]<1||see[3]-see[1]<1)continue;
+      const ok=t=>t&&Math.abs(t.want/want-1)<.01&&t.x<=see[0]+.6&&t.y<=see[1]+.6&&t.x+t.w>=see[2]-.6&&t.y+t.h>=see[3]-.6;
+      if(ok(pg.hq)){if(pg.hqW)this.stopSharp(pg);continue}if(ok(pg.hqW))continue;
+      let b=see,D=want;const px=q=>(q[2]-q[0])*(q[3]-q[1])*want*want;for(const m of [.4,.25,.12]){const q=cut(m);if(px(q)<=12e6){b=q;break}}
+      if(px(b)>2e7)D=want*Math.sqrt(2e7/px(b));
+      this.drawSharp(n,pg,b,D,want)}}
+  async drawSharp(n,pg,b,D,want){this.stopSharp(pg);if(n.srcBad&&now()-n.srcBad<20000)return;
+    const x=Math.floor(b[0]*D)/D,y=Math.floor(b[1]*D)/D,cw=Math.ceil((b[2]-x)*D),ch=Math.ceil((b[3]-y)*D);
+    const w=pg.hqW={want,x,y,w:cw/D,h:ch/D,task:null,dead:false},cv=document.createElement('canvas');
+    try{const doc=await pdfDoc(n.src);if(w.dead)return;const pp=await doc.getPage(pg.bg.n);if(w.dead)return;
+      const v0=pp.getViewport({scale:1}),q=Math.min(PW/v0.width,PH/v0.height);
+      cv.width=cw;cv.height=ch;const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,cw,ch);
+      w.task=pp.render({canvasContext:c,viewport:pp.getViewport({scale:q*D,offsetX:((PW-v0.width*q)/2-x)*D,offsetY:((PH-v0.height*q)/2-y)*D})});
+      w.task.onContinue=go=>{const t=()=>{if(this.cur&&!w.dead)setTimeout(t,80);else go()};t()}; // never compete with the pen
+      await w.task.promise;if(w.dead)return;n.srcBad=0;
+      cv.className='hq';Object.assign(cv.style,{left:x+'px',top:y+'px',width:cw/D+'px',height:ch/D+'px'});
+      const old=pg.hq;pg.el.querySelector('.bgimg').after(cv);pg.hq=Object.assign(w,{cv,task:null});pg.hqW=null;if(old){old.cv.remove();old.cv.width=0}}
+    catch(e){if(w.dead||e&&e.name==='RenderingCancelledException')return;pg.hqW=null;n.srcBad=now();console.error(e)}
+    finally{if(w.dead)cv.width=0}}
+  stopSharp(pg){const w=pg.hqW;if(!w)return;pg.hqW=null;w.dead=true;if(w.task)try{w.task.cancel()}catch(_){}}
+  unsharp(pg){this.stopSharp(pg);if(pg.hq){pg.hq.cv.remove();pg.hq.cv.width=0;pg.hq=null}}
+  build(note){if(this.note)for(const p of this.note.pages)this.unsharp(p);this.clearSel();this.pw.textContent='';this.note=note;this.curPg=note.pages[0]||null;this.addBtn=null;
     for(const p of note.pages)this.addPageDom(p);
     if(this.edit&&!note.inf){const b=document.createElement('button');b.className='addpg';b.textContent='＋ ページを追加';b.onclick=()=>this.addPage(true);this.pw.append(b);this.addBtn=b}
     this.renumber();this.applyPaper();
@@ -813,7 +850,7 @@ class Pane{
     if(this.pend&&this.pend.p===p)this.pend=null;dirty(this)}
   onInput(p){dirty(this);if(this.note.inf)return;if(p.tx.scrollHeight>p.tx.clientHeight+4){const last=this.note.pages[this.note.pages.length-1]===p;hint(last?'ページがいっぱい。次のページを足したよ':'ページがいっぱい。次のページに続けてね');if(last)this.addPage(false)}}
   addPage(scroll){const p={id:rid('p'),html:'',imgs:[],ink:[]};this.note.pages.push(p);this.addPageDom(p);this.renumber();this.applyPaper();this.layout();dirty(this);if(scroll)p.slot.scrollIntoView({block:'start',behavior:'smooth'});this.curPg=p;return p}
-  removePage(p){const i=this.note.pages.indexOf(p);if(i<0)return;if(this.sel&&this.sel.pg===p)this.clearSel();p.slot.remove();this.note.pages.splice(i,1);
+  removePage(p){const i=this.note.pages.indexOf(p);if(i<0)return;if(this.sel&&this.sel.pg===p)this.clearSel();this.unsharp(p);p.slot.remove();this.note.pages.splice(i,1);
     undoS=undoS.filter(o=>!opHas(o,p.id));redoS=redoS.filter(o=>!opHas(o,p.id));ub();
     if(!this.note.pages.length)this.addPage(false);this.renumber();this.curPg=this.note.pages[Math.min(i,this.note.pages.length-1)];this.layout();dirtyInk(this)}
   setZoom(ns,ax,ay){ns=clamp(ns,.15,3);const r=this.pw.getBoundingClientRect(),sr=this.sc.getBoundingClientRect();if(ax==null){ax=sr.left+sr.width/2;ay=sr.top+sr.height/3}
@@ -1091,21 +1128,62 @@ $('fp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importPdf(
 // Inside Claude the page can't fetch other hosts, so the maps ship as pdf-cmaps.js. Elsewhere they come from the CDN.
 const PDFJS_NPM='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';
 class CMaps{async fetch({name}){const b=window.PDF_CMAPS&&window.PDF_CMAPS[name];if(!b)throw new Error('no cmap '+name);return{cMapData:Uint8Array.from(atob(b),c=>c.charCodeAt(0)),compressionType:1}}}
-async function pdfOpts(){if(!window.claude)return{cMapUrl:PDFJS_NPM+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS_NPM+'standard_fonts/'};
-  if(!window.PDF_CMAPS)try{await loadScript('pdf-cmaps.js')}catch(e){console.error(e)}return{CMapReaderFactory:CMaps}}
+async function pdfOpts(){if(!window.claude)return{isEvalSupported:false,cMapUrl:PDFJS_NPM+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS_NPM+'standard_fonts/'};
+  if(!window.PDF_CMAPS)try{await loadScript('pdf-cmaps.js')}catch(e){console.error(e)}return{isEvalSupported:false,CMapReaderFactory:CMaps}}
+let pdfLibP=null;
+const pdfLib=()=>pdfLibP||(pdfLibP=(async()=>{const b=window.claude?PDFJS:PDFJS_NPM+'build/'; // outside Claude sw.js keeps jsdelivr files, so PDFs stay sharp offline
+  if(!window.pdfjsLib)await loadScript(b+'pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=b+'pdf.worker.min.js'})().catch(e=>{pdfLibP=null;throw e}));
+async function openPdf(blob){await pdfLib();return pdfjsLib.getDocument(Object.assign({data:new Uint8Array(await blob.arrayBuffer())},await pdfOpts())).promise}
+/* originals: kept on this device (IndexedDB) and, up to PDF_UP, next to the note's images so other devices get them too.
+   note.src = {k: key on the device, a: asset id}, page.bg.n = page number in the file */
+const PDF_UP=30*1048576;let idbP=null;
+const idb=()=>idbP||(idbP=new Promise((ok,ng)=>{const r=indexedDB.open('nb_pdf',1);r.onupgradeneeded=()=>r.result.createObjectStore('f');r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)}).catch(e=>{console.error(e);idbP=null;return null}));
+async function idbDo(md,fn){try{const d=await idb();if(!d)return null;return await new Promise((ok,ng)=>{const t=d.transaction('f',md),q=fn(t.objectStore('f'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>ng(t.error)})}catch(e){console.error(e);return null}}
+const idbPut=(k,b)=>idbDo('readwrite',o=>o.put(b,k)),idbGet=k=>idbDo('readonly',o=>o.get(k)),idbDel=k=>idbDo('readwrite',o=>o.delete(k));
+const asPdf=b=>new Blob([b],{type:'application/pdf'});
+async function pdfBlob(src){if(src.k){const b=await idbGet(src.k);if(b)return b}if(!src.a)return null;await ready;
+  if(FBM){const s=await fbImgData(src.a);return/^data:application\/pdf/.test(s)?asPdf(await (await fetch(s)).blob()):null}
+  const r=await fetch('/_blob/'+encodeURIComponent(src.a));return r.ok?asPdf(await r.blob()):null}
+const pdfDocs=new Map();
+function pdfDoc(src){const id=src.k||src.a;let p=pdfDocs.get(id);if(p)return p;
+  p=(async()=>{let b=await pdfBlob(src);if(!b)throw new Error('no original pdf');const had=!!(src.k&&await idbGet(src.k)),d=await openPdf(b);if(src.k&&!had)idbPut(src.k,b);return d})();
+  p.catch(()=>{if(pdfDocs.get(id)===p)pdfDocs.delete(id)});keepDoc(id,p);return p}
+function keepDoc(id,p){pdfDocs.set(id,p);const used=[PA,PB].map(P=>P.note&&P.note.src).filter(Boolean).map(s=>s.k||s.a);
+  for(const [k,v] of pdfDocs)if(pdfDocs.size>2&&k!==id&&!used.includes(k)){pdfDocs.delete(k);v.then(d=>d.destroy()).catch(()=>{})}}
+async function keepPdf(blob){const src={k:rid('f'),a:''};await idbPut(src.k,blob);try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}return src}
+async function upPdf(src,blob){await ready;if(!assets||blob.size>PDF_UP)return;try{src.a=(await assets.upload(blob)).id}catch(e){console.error(e)}}
+// background uploads finished: save the ids even if the note was closed or reopened meanwhile
+async function settle(n){const P=[PA,PB].find(x=>x.note&&x.note.id===n.id);
+  if(P){if(P.note!==n){P.note.src=n.src;const by=new Map(n.pages.map(p=>[p.id,p.bg]));for(const p of P.note.pages){const b=by.get(p.id);if(b&&p.bg&&!p.bg.a&&!p.bg.src){p.bg.a=b.a;p.bg.src=b.src;p.bg.url=b.url;const g=p.el.querySelector('.bgimg');if(g)g.src=b.url}}}dirty(P);return}
+  if(!notes.some(x=>x.id===n.id))return;try{const m=metaOf(n);await putMeta(n.id,m);upsert(n.id,m)}catch(e){console.error(e)}}
+let tipN=0;function tipPdf(n){if(n.tipped||tipN>2||!ed||ed.note!==n)return;n.tipped=true;tipN++;hint('⚙ →「ページ」で元のPDFを選ぶと、拡大してもくっきりするよ')}
+function syncPdfSrc(){const n=ed.note,on=!!(n&&n.pages.some(p=>p.bg)),has=on&&!!n.src;$('pdfSrc').hidden=!on;if(!on)return;
+  $('pdfSrcT').textContent=has?'元のPDFから描いてるから、拡大してもくっきり見えるよ。':'前に読み込んだPDFは画像だけ残ってて、拡大するとぼやける。同じPDFをもう一度選ぶとくっきりするよ。書き込みはそのまま。';
+  $('pdfSrcB').textContent=has?'元のPDFを選び直す':'元のPDFを選ぶ'}
+$('pdfSrcB').onclick=()=>$('fpa').click();
+$('fpa').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)attachPdf(f)};
+async function attachPdf(f){const P=ed,n=P.note,bs=n?n.pages.filter(p=>p.bg):[];if(!bs.length)return;closeSet();status('PDFを確認中…');
+  try{const b=asPdf(await f.arrayBuffer()),doc=await openPdf(b),N=Math.min(doc.numPages,300);
+    if(!bs.every(p=>p.bg.n)){if(N!==bs.length){doc.destroy();status('');hint('ページ数が違うよ（このノートは'+bs.length+'、選んだPDFは'+N+'）');return}bs.forEach((p,i)=>{p.bg.n=i+1})}
+    else if(bs.some(p=>p.bg.n>N)){doc.destroy();status('');hint('ページ数が足りないPDFみたい');return}
+    const old=n.src,src=await keepPdf(b);n.src=src;n.srcBad=0;keepDoc(src.k,Promise.resolve(doc));
+    for(const Q of [PA,PB])if(Q.note===n){for(const p of n.pages)Q.unsharp(p);Q.sharp()}
+    dirty(P);hint('拡大してもくっきり見えるようになったよ');await upPdf(src,b);await settle(n);
+    if(old){if(old.k)idbDel(old.k);if(old.a&&assets)try{await assets.delete(old.a)}catch(e){}}}
+  catch(e){console.error(e);status('');hint('PDFを読み込めなかった')}}
 function thumb(src,w,h){const k=Math.min(1,300/w,400/h),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const x=c.getContext('2d');x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);const d=c.toDataURL('image/webp',.75);return/^data:image\/webp/.test(d)?d:c.toDataURL('image/jpeg',.75)}
 async function importPdf(f){closeDr();await flush();status('PDFを準備中…');
-  try{if(!window.pdfjsLib)await loadScript(PDFJS+'pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';
-    const doc=await pdfjsLib.getDocument(Object.assign({data:new Uint8Array(await f.arrayBuffer())},await pdfOpts())).promise;const N=Math.min(doc.numPages,300);
+  try{const orig=asPdf(await f.arrayBuffer()),doc=await openPdf(orig);const N=Math.min(doc.numPages,300);
     const n={id:rid('n'),saved:false,inkN:0,pdf:true,title:f.name.replace(/\.pdf$/i,'').slice(0,80),paper:'blank',pages:[]};const jobs=[];
     for(let i=1;i<=N;i++){status('PDF '+i+'/'+N+'ページ');const pgx=await doc.getPage(i);const vp0=pgx.getViewport({scale:1});const sc=Math.min(1700/vp0.width,2400/vp0.height);const vp=pgx.getViewport({scale:sc});
       const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
       await pgx.render({canvasContext:x,viewport:vp}).promise;if(i===1)n.th=thumb(c,c.width,c.height);const blob=await toBlob(c);
-      const bg={a:'',src:'',w:c.width,h:c.height,url:URL.createObjectURL(blob)};n.pages.push({id:rid('p'),html:'',imgs:[],ink:[],bg});jobs.push([bg,blob]);c.width=c.height=0}
+      const bg={a:'',src:'',w:c.width,h:c.height,n:i,url:URL.createObjectURL(blob)};n.pages.push({id:rid('p'),html:'',imgs:[],ink:[],bg});jobs.push([bg,blob]);c.width=c.height=0}
     if(doc.numPages>N)hint('最初の'+N+'ページだけ読み込んだ');
+    n.src=await keepPdf(orig);keepDoc(n.src.k,Promise.resolve(doc));
     setHomeTab('pdf');show(n);const PP=ed;dirty(PP);status('PDFを保存中…');
     for(const [bg,blob] of jobs){await ready;try{if(assets){const up=await assets.upload(blob);bg.a=up.id}else bg.src=await toData(blob)}catch(e){try{bg.src=await toData(blob)}catch(_){}}}
-    if(PP.note===n)dirty(PP)}
+    await settle(n);if(assets&&orig.size<=PDF_UP){await upPdf(n.src,orig);await settle(n)}}
   catch(e){console.error(e);status('');hint('PDFを読み込めなかった')}}
 
 /* ---------- text ---------- */
@@ -1276,7 +1354,7 @@ $('fs').onclick=async()=>{try{if(document.fullscreenElement)await document.exitF
 
 /* ---------- settings ---------- */
 function seg(id,val,fn){$(id).querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',b.dataset.v===String(val));b.onclick=()=>{fn(b.dataset.v);seg(id,b.dataset.v,fn)}})}
-function syncSet(){renderBtns();const B=v=>v?'on':'off',sv=()=>saveCfg();
+function syncSet(){renderBtns();syncPdfSrc();const B=v=>v?'on':'off',sv=()=>saveCfg();
   seg('sShape',B(cfg.shape),v=>{cfg.shape=v==='on';sv()});
   seg('sShapeMs',String(cfg.shapeMs||520),v=>{cfg.shapeMs=+v;sv()});
   seg('sCur',B(cfg.cursor),v=>{cfg.cursor=v==='on';sv();ed.tipClear()});
@@ -1331,6 +1409,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
 /* backup (outside Claude) */
 async function exportAll(){await flush();await ready;status('バックアップを作成中…');const out={app:'tegaki-note',v:1,at:Date.now(),notes:[]};
   try{for(const m of notes){const meta=JSON.parse(JSON.stringify(m));delete meta.id;
+      if(m.src){let b=null;try{b=await pdfBlob(m.src)}catch(e){}meta.src=b?{k:'',a:'',src:await toData(b)}:null}
       for(const i of allImgs(meta))if(i&&i.a&&!i.src){try{i.src=FBM?await fbImgData(i.a):''}catch(e){}i.a=''}
       out.notes.push({id:m.id,meta,ink:await getInk(m.id,m.inkN||0)})}
     const d=new Date(),ymd=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
@@ -1341,6 +1420,7 @@ async function importAll(f){let d=null;try{d=JSON.parse(await f.text())}catch(e)
   if(!d||d.app!=='tegaki-note'||!Array.isArray(d.notes)){hint('このアプリのバックアップじゃないみたい');return}
   await flush();await ready;let k=0;status('バックアップを読み込み中…');
   try{for(const x of d.notes){const meta=x&&x.meta;if(!meta||typeof meta!=='object')continue;const id=(typeof x.id==='string'&&/^[\w-]{1,60}$/.test(x.id)&&!notes.some(n=>n.id===x.id))?x.id:rid('n');
+      if(meta.src){let b=null;try{if(/^data:application\/pdf/.test(meta.src.src||''))b=asPdf(await (await fetch(meta.src.src)).blob())}catch(e){}meta.src=b?await keepPdf(b):null;if(b)await upPdf(meta.src,b)}
       if(assets)for(const i of allImgs(meta))if(i&&!i.a&&/^data:image\//.test(i.src||'')){try{const up=await assets.upload(await (await fetch(i.src)).blob());i.a=up.id;i.src=''}catch(e){}}
       const str=String(x.ink||''),parts=[];for(let j=0;j<str.length;j+=CH)parts.push(str.slice(j,j+CH));
       await putInk(id,parts,0);meta.inkN=parts.length;await putMeta(id,meta);upsert(id,meta);k++}
@@ -1361,9 +1441,9 @@ function sched(){status('編集中');clearTimeout(svT);svT=setTimeout(save,900)}
 const r1=v=>Math.round(v*10)/10;
 const keepImg=i=>i.k==='t'||i.a||/^data:image\//.test(i.src||'');
 const outImg=i=>i.k==='t'?{id:i.id,k:'t',text:i.text,fs:i.fs,c:i.c,x:r1(i.x),y:r1(i.y),w:r1(i.w),h:r1(i.h)}:Object.assign({id:i.id,a:i.a||'',src:i.a?'':i.src,x:r1(i.x),y:r1(i.y),w:r1(i.w),h:r1(i.h)},i.z==='f'?{z:'f'}:{});
-function metaOf(n){return{v:2,inf:!!n.inf,pdf:!!n.pdf||n.pages.some(p=>p.bg),th:n.th||'',title:String(n.title||'').trim(),paper:n.paper,inkN:n.inkN||0,upd:Date.now(),
+function metaOf(n){return{v:2,inf:!!n.inf,pdf:!!n.pdf||n.pages.some(p=>p.bg),th:n.th||'',src:n.src?{k:n.src.k||'',a:n.src.a||''}:null,title:String(n.title||'').trim(),paper:n.paper,inkN:n.inkN||0,upd:Date.now(),
   tx:n.pages.map(p=>p.tx?p.tx.innerText:'').join(' ').replace(/\s+/g,' ').trim().slice(0,1500),
-  pages:n.pages.map(p=>{const o={id:p.id,html:p.tx?p.tx.innerHTML:(p.html||''),imgs:p.imgs.filter(keepImg).map(outImg)};if(n.inf){o.W=p.W|0;o.H=p.H|0}if(p.bg&&keepImg(p.bg))o.bg={a:p.bg.a||'',src:p.bg.a?'':p.bg.src,w:p.bg.w|0,h:p.bg.h|0};return o})}}
+  pages:n.pages.map(p=>{const o={id:p.id,html:p.tx?p.tx.innerHTML:(p.html||''),imgs:p.imgs.filter(keepImg).map(outImg)};if(n.inf){o.W=p.W|0;o.H=p.H|0}if(p.bg&&(keepImg(p.bg)||n.src&&p.bg.n))o.bg={a:p.bg.a||'',src:p.bg.a?'':p.bg.src||'',w:p.bg.w|0,h:p.bg.h|0,n:p.bg.n|0};return o})}}
 function localAll(){return LS.get('nb_notes',{})}
 async function putInk(id,parts,oldN){
   if(mode==='db'){for(let k=0;k<parts.length;k++)await db.doc(INKC+'/'+id+'_'+k).set({s:parts[k]});for(let k=parts.length;k<oldN;k++)await db.doc(INKC+'/'+id+'_'+k).delete()}
@@ -1371,8 +1451,8 @@ async function putInk(id,parts,oldN){
 async function getInk(id,N){if(mode==='db'){const sn=await Promise.all(Array.from({length:N},(_,k)=>db.doc(INKC+'/'+id+'_'+k).get()));return sn.map(x=>x.exists?String(x.data().s||''):'').join('')}
   try{return localStorage.getItem('nb_ink_'+id)||''}catch(e){return''}}
 async function putMeta(id,m){if(mode==='db')await db.doc(NOTES+'/'+id).set(m);else{const a=localAll();a[id]=m;if(!LS.set('nb_notes',a))throw new Error('quota')}}
-function allImgs(m){const out=[...(Array.isArray(m.imgs)?m.imgs:[])];if(Array.isArray(m.pages))for(const p of m.pages){if(p&&Array.isArray(p.imgs))out.push(...p.imgs);if(p&&p.bg)out.push(p.bg)}return out}
-async function delNote(m){if(thL[m.id]){delete thL[m.id];LS.set('nb_th',thL)}if(mode==='db'){await db.doc(NOTES+'/'+m.id).delete();for(let k=0;k<(m.inkN||0);k++)await db.doc(INKC+'/'+m.id+'_'+k).delete();
+function allImgs(m){const out=[...(Array.isArray(m.imgs)?m.imgs:[])];if(Array.isArray(m.pages))for(const p of m.pages){if(p&&Array.isArray(p.imgs))out.push(...p.imgs);if(p&&p.bg)out.push(p.bg)}if(m.src)out.push(m.src);return out}
+async function delNote(m){if(m.src&&m.src.k)idbDel(m.src.k);if(thL[m.id]){delete thL[m.id];LS.set('nb_th',thL)}if(mode==='db'){await db.doc(NOTES+'/'+m.id).delete();for(let k=0;k<(m.inkN||0);k++)await db.doc(INKC+'/'+m.id+'_'+k).delete();
     if(assets)for(const i of allImgs(m))if(i&&i.a){try{await assets.delete(String(i.a))}catch(e){}}}
   else{const a=localAll();delete a[m.id];LS.set('nb_notes',a);try{localStorage.removeItem('nb_ink_'+m.id)}catch(e){}}}
 async function listNotes(){if(mode==='db'){const sn=await db.collection(NOTES).get();return sn.docs.filter(d=>d.exists!==false).map(d=>Object.assign({},d.data(),{id:d.id})).filter(m=>m.v===1||m.v===2)}
@@ -1391,7 +1471,8 @@ addEventListener('pagehide',()=>{PA.savePos();PB.savePos();save()});document.add
 
 /* ---------- notes ---------- */
 const cleanImgs=l=>(Array.isArray(l)?l:[]).filter(i=>i&&typeof i.id==='string').map(i=>i.k==='t'?{id:i.id,k:'t',text:String(i.text||'').slice(0,20000),fs:clamp(+i.fs||20,6,300),c:/^#[0-9a-f]{6}$/i.test(i.c||'')?i.c:'#1d2330',x:+i.x||0,y:+i.y||0,w:+i.w||100,h:+i.h||30}:{id:i.id,a:String(i.a||''),src:String(i.src||''),x:+i.x||0,y:+i.y||0,w:+i.w||100,h:+i.h||100,z:i.z==='f'?'f':'b'});
-const cleanBg=b=>b&&(b.a||b.src)?{a:String(b.a||''),src:String(b.src||''),w:+b.w||0,h:+b.h||0}:null;
+const cleanBg=b=>b&&(b.a||b.src||b.n)?{a:String(b.a||''),src:String(b.src||''),w:+b.w||0,h:+b.h||0,n:b.n|0}:null;
+const cleanSrc=s=>s&&(s.k||s.a)?{k:String(s.k||''),a:String(s.a||'')}:null;
 // covers: new PDFs keep theirs in the note (m.th); older ones are made once from page 1 and kept on this device
 const okTh=t=>/^data:image\//.test(t||'')?t:'',thL=LS.get('nb_th',{});
 const isPdf=m=>!!m.pdf||(Array.isArray(m.pages)&&m.pages.some(x=>x&&x.bg));
@@ -1403,7 +1484,7 @@ async function loadNote(m){let str='';try{str=await getInk(m.id,m.inkN||0)}catch
     for(const i of imgs){const k=clamp(Math.floor(i.y/PH),0,n-1);i.y-=k*PH;pages[k].imgs.push(i)}
     for(const st of strokes){const k=clamp(Math.floor((st.bb[1]+st.w)/PH),0,n-1);if(k)shiftStroke(st,-k*PH);st.g=pages[k].id;pages[k].ink.push(st)}}
   else{const by=new Map(pages.map(p=>[p.id,p]));for(const st of strokes){const p=by.get(st.g)||pages[0];st.g=p.id;p.ink.push(st)}}
-  return{id:m.id,saved:true,inkN:m.inkN||0,title:String(m.title||''),paper,pages,pdf:isPdf(m),th:okTh(m.th)||okTh(thL[m.id]),inf:!!(m.inf&&m.v===2)}}
+  return{id:m.id,saved:true,inkN:m.inkN||0,title:String(m.title||''),paper,pages,pdf:isPdf(m),src:cleanSrc(m.src),th:okTh(m.th)||okTh(thL[m.id]),inf:!!(m.inf&&m.v===2)}}
 function showIn(p,n,tab){const old=p.note,other=p===PA?PB:PA;if(old&&old!==n&&!old.saved&&other.note!==old)dropTab(old.id);p.dM=p.dI=false;
   if(p===ed){undoS=[];redoS=[];p.us=undoS;p.rs=redoS;ub()}else{p.us=[];p.rs=[]}p.savePos();p.fit=true;p.build(n);if(tab!==false)addTab(n.id);renderList();renderTabs()}
 function show(n){showIn(ed,n)}
@@ -1524,6 +1605,7 @@ function fbImg(id){if(blobU.has(id))return blobU.get(id);
 async function migrateLocal(){const key='nb_mig_'+fb.user.uid;if(LS.get(key,false))return;const a=localAll(),ids=Object.keys(a);
   if(ids.length){status('この端末のノートをアカウントに移動中…');
     for(const id of ids){const m=JSON.parse(JSON.stringify(a[id]));
+      if(m.src&&m.src.k&&!m.src.a){const b=await idbGet(m.src.k);if(b&&b.size<=PDF_UP)try{m.src.a=(await assets.upload(b)).id}catch(e){}}
       for(const i of allImgs(m))if(i&&!i.a&&/^data:image\//.test(i.src||'')){try{const up=await assets.upload(await (await fetch(i.src)).blob());i.a=up.id;i.src=''}catch(e){}}
       let str='';try{str=localStorage.getItem('nb_ink_'+id)||''}catch(e){}const parts=[];for(let k=0;k<str.length;k+=CH)parts.push(str.slice(k,k+CH));
       await putInk(id,parts,0);m.inkN=parts.length;await putMeta(id,m)}
