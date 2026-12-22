@@ -250,6 +250,7 @@ body.home #home{display:flex}
 .th.grid{background-image:linear-gradient(90deg,var(--grid) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px);background-size:9px 9px}
 .th.dot{background-image:radial-gradient(circle,#bcc7d6 .8px,transparent 1px);background-size:9px 9px}
 .th p{margin:0;display:-webkit-box;-webkit-line-clamp:18;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;padding-top:3px}
+.th .cov{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
 .th .tag{position:absolute;left:8px;bottom:8px;font-size:11px;line-height:1;padding:4px 7px;border-radius:6px;background:#15181d;color:#fff}
 .cm{display:grid;gap:1px;padding:9px 34px 0 2px}
 .cm strong{font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -1086,13 +1087,20 @@ const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
 function loadScript(src){return new Promise((ok,ng)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=ng;document.head.append(s)})}
 $('pdfb').onclick=()=>$('fp').click();
 $('fp').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importPdf(f)};
+// Japanese PDFs often name their text encoding instead of embedding it; without these maps pdf.js silently drops the text.
+// Inside Claude the page can't fetch other hosts, so the maps ship as pdf-cmaps.js. Elsewhere they come from the CDN.
+const PDFJS_NPM='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';
+class CMaps{async fetch({name}){const b=window.PDF_CMAPS&&window.PDF_CMAPS[name];if(!b)throw new Error('no cmap '+name);return{cMapData:Uint8Array.from(atob(b),c=>c.charCodeAt(0)),compressionType:1}}}
+async function pdfOpts(){if(!window.claude)return{cMapUrl:PDFJS_NPM+'cmaps/',cMapPacked:true,standardFontDataUrl:PDFJS_NPM+'standard_fonts/'};
+  if(!window.PDF_CMAPS)try{await loadScript('pdf-cmaps.js')}catch(e){console.error(e)}return{CMapReaderFactory:CMaps}}
+function thumb(src,w,h){const k=Math.min(1,300/w,400/h),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(h*k));const x=c.getContext('2d');x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);const d=c.toDataURL('image/webp',.75);return/^data:image\/webp/.test(d)?d:c.toDataURL('image/jpeg',.75)}
 async function importPdf(f){closeDr();await flush();status('PDFを準備中…');
   try{if(!window.pdfjsLib)await loadScript(PDFJS+'pdf.min.js');pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';
-    const doc=await pdfjsLib.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;const N=Math.min(doc.numPages,300);
+    const doc=await pdfjsLib.getDocument(Object.assign({data:new Uint8Array(await f.arrayBuffer())},await pdfOpts())).promise;const N=Math.min(doc.numPages,300);
     const n={id:rid('n'),saved:false,inkN:0,pdf:true,title:f.name.replace(/\.pdf$/i,'').slice(0,80),paper:'blank',pages:[]};const jobs=[];
     for(let i=1;i<=N;i++){status('PDF '+i+'/'+N+'ページ');const pgx=await doc.getPage(i);const vp0=pgx.getViewport({scale:1});const sc=Math.min(1700/vp0.width,2400/vp0.height);const vp=pgx.getViewport({scale:sc});
       const c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
-      await pgx.render({canvasContext:x,viewport:vp}).promise;const blob=await toBlob(c);
+      await pgx.render({canvasContext:x,viewport:vp}).promise;if(i===1)n.th=thumb(c,c.width,c.height);const blob=await toBlob(c);
       const bg={a:'',src:'',w:c.width,h:c.height,url:URL.createObjectURL(blob)};n.pages.push({id:rid('p'),html:'',imgs:[],ink:[],bg});jobs.push([bg,blob]);c.width=c.height=0}
     if(doc.numPages>N)hint('最初の'+N+'ページだけ読み込んだ');
     setHomeTab('pdf');show(n);const PP=ed;dirty(PP);status('PDFを保存中…');
@@ -1353,7 +1361,7 @@ function sched(){status('編集中');clearTimeout(svT);svT=setTimeout(save,900)}
 const r1=v=>Math.round(v*10)/10;
 const keepImg=i=>i.k==='t'||i.a||/^data:image\//.test(i.src||'');
 const outImg=i=>i.k==='t'?{id:i.id,k:'t',text:i.text,fs:i.fs,c:i.c,x:r1(i.x),y:r1(i.y),w:r1(i.w),h:r1(i.h)}:Object.assign({id:i.id,a:i.a||'',src:i.a?'':i.src,x:r1(i.x),y:r1(i.y),w:r1(i.w),h:r1(i.h)},i.z==='f'?{z:'f'}:{});
-function metaOf(n){return{v:2,inf:!!n.inf,pdf:!!n.pdf||n.pages.some(p=>p.bg),title:String(n.title||'').trim(),paper:n.paper,inkN:n.inkN||0,upd:Date.now(),
+function metaOf(n){return{v:2,inf:!!n.inf,pdf:!!n.pdf||n.pages.some(p=>p.bg),th:n.th||'',title:String(n.title||'').trim(),paper:n.paper,inkN:n.inkN||0,upd:Date.now(),
   tx:n.pages.map(p=>p.tx?p.tx.innerText:'').join(' ').replace(/\s+/g,' ').trim().slice(0,1500),
   pages:n.pages.map(p=>{const o={id:p.id,html:p.tx?p.tx.innerHTML:(p.html||''),imgs:p.imgs.filter(keepImg).map(outImg)};if(n.inf){o.W=p.W|0;o.H=p.H|0}if(p.bg&&keepImg(p.bg))o.bg={a:p.bg.a||'',src:p.bg.a?'':p.bg.src,w:p.bg.w|0,h:p.bg.h|0};return o})}}
 function localAll(){return LS.get('nb_notes',{})}
@@ -1364,7 +1372,7 @@ async function getInk(id,N){if(mode==='db'){const sn=await Promise.all(Array.fro
   try{return localStorage.getItem('nb_ink_'+id)||''}catch(e){return''}}
 async function putMeta(id,m){if(mode==='db')await db.doc(NOTES+'/'+id).set(m);else{const a=localAll();a[id]=m;if(!LS.set('nb_notes',a))throw new Error('quota')}}
 function allImgs(m){const out=[...(Array.isArray(m.imgs)?m.imgs:[])];if(Array.isArray(m.pages))for(const p of m.pages){if(p&&Array.isArray(p.imgs))out.push(...p.imgs);if(p&&p.bg)out.push(p.bg)}return out}
-async function delNote(m){if(mode==='db'){await db.doc(NOTES+'/'+m.id).delete();for(let k=0;k<(m.inkN||0);k++)await db.doc(INKC+'/'+m.id+'_'+k).delete();
+async function delNote(m){if(thL[m.id]){delete thL[m.id];LS.set('nb_th',thL)}if(mode==='db'){await db.doc(NOTES+'/'+m.id).delete();for(let k=0;k<(m.inkN||0);k++)await db.doc(INKC+'/'+m.id+'_'+k).delete();
     if(assets)for(const i of allImgs(m))if(i&&i.a){try{await assets.delete(String(i.a))}catch(e){}}}
   else{const a=localAll();delete a[m.id];LS.set('nb_notes',a);try{localStorage.removeItem('nb_ink_'+m.id)}catch(e){}}}
 async function listNotes(){if(mode==='db'){const sn=await db.collection(NOTES).get();return sn.docs.filter(d=>d.exists!==false).map(d=>Object.assign({},d.data(),{id:d.id})).filter(m=>m.v===1||m.v===2)}
@@ -1384,6 +1392,8 @@ addEventListener('pagehide',()=>{PA.savePos();PB.savePos();save()});document.add
 /* ---------- notes ---------- */
 const cleanImgs=l=>(Array.isArray(l)?l:[]).filter(i=>i&&typeof i.id==='string').map(i=>i.k==='t'?{id:i.id,k:'t',text:String(i.text||'').slice(0,20000),fs:clamp(+i.fs||20,6,300),c:/^#[0-9a-f]{6}$/i.test(i.c||'')?i.c:'#1d2330',x:+i.x||0,y:+i.y||0,w:+i.w||100,h:+i.h||30}:{id:i.id,a:String(i.a||''),src:String(i.src||''),x:+i.x||0,y:+i.y||0,w:+i.w||100,h:+i.h||100,z:i.z==='f'?'f':'b'});
 const cleanBg=b=>b&&(b.a||b.src)?{a:String(b.a||''),src:String(b.src||''),w:+b.w||0,h:+b.h||0}:null;
+// covers: new PDFs keep theirs in the note (m.th); older ones are made once from page 1 and kept on this device
+const okTh=t=>/^data:image\//.test(t||'')?t:'',thL=LS.get('nb_th',{});
 const isPdf=m=>!!m.pdf||(Array.isArray(m.pages)&&m.pages.some(x=>x&&x.bg));
 async function loadNote(m){let str='';try{str=await getInk(m.id,m.inkN||0)}catch(e){hint('手書きの読み込みに失敗した')}
   const strokes=dec(str),paper=['blank','lined','grid','dot'].includes(m.paper)?m.paper:cfg.paper;let pages=null;
@@ -1393,7 +1403,7 @@ async function loadNote(m){let str='';try{str=await getInk(m.id,m.inkN||0)}catch
     for(const i of imgs){const k=clamp(Math.floor(i.y/PH),0,n-1);i.y-=k*PH;pages[k].imgs.push(i)}
     for(const st of strokes){const k=clamp(Math.floor((st.bb[1]+st.w)/PH),0,n-1);if(k)shiftStroke(st,-k*PH);st.g=pages[k].id;pages[k].ink.push(st)}}
   else{const by=new Map(pages.map(p=>[p.id,p]));for(const st of strokes){const p=by.get(st.g)||pages[0];st.g=p.id;p.ink.push(st)}}
-  return{id:m.id,saved:true,inkN:m.inkN||0,title:String(m.title||''),paper,pages,pdf:isPdf(m),inf:!!(m.inf&&m.v===2)}}
+  return{id:m.id,saved:true,inkN:m.inkN||0,title:String(m.title||''),paper,pages,pdf:isPdf(m),th:okTh(m.th)||okTh(thL[m.id]),inf:!!(m.inf&&m.v===2)}}
 function showIn(p,n,tab){const old=p.note,other=p===PA?PB:PA;if(old&&old!==n&&!old.saved&&other.note!==old)dropTab(old.id);p.dM=p.dI=false;
   if(p===ed){undoS=[];redoS=[];p.us=undoS;p.rs=redoS;ub()}else{p.us=[];p.rs=[]}p.savePos();p.fit=true;p.build(n);if(tab!==false)addTab(n.id);renderList();renderTabs()}
 function show(n){showIn(ed,n)}
@@ -1402,6 +1412,10 @@ async function openNote(id,p){p=p||ed;await flush();const m=notes.find(x=>x.id==
   const other=p===PA?PB:PA;if(cfg.split&&other.note&&other.note.id===id){activate(other);return}if(p.note&&p.note.id===id){addTab(id);renderTabs();return}
   status('読み込み中…');const n=await loadNote(m);showIn(p,n);if(p===ed)LS.set('nb_last',id);status(mode==='db'?'保存済み':'この端末に保存済み')}
 const fmt=t=>{if(!t)return'';const d=new Date(t);return(d.getMonth()+1)+'/'+d.getDate()+' '+d.getHours()+':'+String(d.getMinutes()).padStart(2,'0')};
+function addCover(th,m){const bg=(m.pages||[]).map(p=>p&&p.bg).find(b=>b&&(b.a||b.src)),t=okTh(m.th)||okTh(thL[m.id]);if(!t&&!bg)return;
+  const g=new Image();g.className='cov';g.alt='';g.draggable=false;g.decoding='async';g.style.visibility='hidden';
+  g.onload=()=>{g.style.visibility='';if(!t)try{thL[m.id]=thumb(g,g.naturalWidth,g.naturalHeight);LS.set('nb_th',thL)}catch(e){}};
+  if(t)g.src=t;else{g.loading='lazy';g.dataset.a=bg.a||'';const u=srcOf(bg);if(u)g.src=u}th.append(g)}
 function setHomeTab(k){if(cfg.homeTab!==k){cfg.homeTab=k;saveCfg()}}
 function renderList(){const q=$('q').value.trim().toLowerCase(),box=$('nl');box.textContent='';const TR=showTrash,K=cfg.homeTab==='pdf'?'pdf':'note';
   const hit=m=>!q||((m.title||'')+' '+(m.tx||'')).toLowerCase().includes(q);
@@ -1412,7 +1426,7 @@ function renderList(){const q=$('q').value.trim().toLowerCase(),box=$('nl');box.
   for(const m of list){if(!hit(m)||(!TR&&(isPdf(m)?'pdf':'note')!==K))continue;
     const c=document.createElement('div');c.className='card';const b=document.createElement('button');b.className='op';b.type='button';
     const pdf=isPdf(m),paper=pdf?'blank':m.inf?'grid':['blank','lined','grid','dot'].includes(m.paper)?m.paper:'lined';
-    const th=document.createElement('div');th.className='th '+paper;const tp=document.createElement('p');tp.textContent=String(m.tx||'').slice(0,400);th.append(tp);
+    const th=document.createElement('div');th.className='th '+paper;const tp=document.createElement('p');tp.textContent=String(m.tx||'').slice(0,400);th.append(tp);if(pdf)addCover(th,m);
     const tg=TR?'あと'+Math.max(1,Math.ceil(((m.del||0)+TRASH_MS-Date.now())/864e5))+'日で完全に削除'+(pdf?'・PDF':''):m.inf?'無限キャンバス':'';if(tg){const t=document.createElement('span');t.className='tag';t.textContent=tg;th.append(t)}
     const cm=document.createElement('div');cm.className='cm';const t=document.createElement('strong');t.textContent=m.title||'無題のノート';
     const sm=document.createElement('small');const np=Array.isArray(m.pages)?m.pages.length:1;sm.textContent=TR?fmt(m.del)+'に削除・タップで戻す':fmt(m.upd)+(m.inf?'':'・'+np+'ページ');cm.append(t,sm);
