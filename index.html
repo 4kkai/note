@@ -80,13 +80,18 @@ body.mini #mini{display:flex}body.mini #tb{display:none}body.home #mini{display:
 .mgrip{flex:none;width:16px;height:30px;cursor:grab;opacity:.75;background:radial-gradient(circle,#9aa3b0 1.3px,transparent 1.7px) 1px 1px/7px 7px}
 </style>
 <header id="hd">
+  <div id="hl">
   <button class="b" id="menu" aria-label="ホームに戻る"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></svg></button>
   <div id="tabs" role="tablist" aria-label="開いているノート"></div>
   <button class="b" id="tnew" aria-label="新しいノート"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  </div>
   <span id="st">準備中…</span>
+  <div id="hr">
   <button class="b" id="tlist" aria-label="開いているノートの一覧" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
   <button class="b" id="gear" aria-label="設定" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
   <button class="b" id="fs" aria-label="全画面"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  <button class="b" id="more" aria-label="ズーム・表示・設定" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+  </div>
 </header>
 <nav id="tb" aria-label="ツール">
 <div id="tbs">
@@ -128,6 +133,21 @@ body.mini #mini{display:flex}body.mini #tb{display:none}body.home #mini{display:
   <button class="b mr" aria-label="やり直し" disabled><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 000 11H13"/></svg></button>
   <button class="b" id="mexp" aria-label="ツールバーを広げる"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></svg></button>
 </div>
+<div id="tray" role="toolbar" aria-label="筆箱">
+  <button class="grip" id="tgrip" type="button" aria-label="筆箱の位置と大きさ" aria-expanded="false"><i></i></button>
+  <span class="tg" id="tgu"></span>
+  <span class="tg pens">
+    <button class="pen" type="button" data-tool="cal" aria-pressed="false" aria-label="カリグラフィーペン"><span class="ps"><svg viewBox="0 0 58 116" aria-hidden="true"><g><path d="M29 4L40 34C41 40 38 46 37 50H21C20 46 17 40 18 34Z" fill="#e9c46a"/><path d="M29 4L40 34C41 40 38 46 37 50H29Z" fill="#c79a35"/><path d="M29 6V33" stroke="#4a3714" stroke-width="1.4"/><circle cx="29" cy="35" r="2.4" fill="#4a3714"/><path d="M29 3L33.4 15.500H24.600Z" fill="var(--pc)" stroke="#ffffff60" stroke-width=".6"/><rect x="19" y="49" width="20" height="13" rx="2" fill="#30343d"/><path d="M19 53H39M19 57H39" stroke="#565c69"/><path d="M17 62H41C43 74 44 90 44 150H14C14 90 15 74 17 62Z" fill="#14213f"/><path d="M20 64H25C22 80 21 100 21 150H17C17 100 18 80 20 64Z" fill="#4c67ad"/><rect x="14.500" y="84" width="29" height="6" fill="#e9c46a"/></g></svg></span></button>
+    <button class="pen" type="button" data-tool="marker" aria-pressed="false" aria-label="マーカー"><span class="ps"><svg viewBox="0 0 58 116" aria-hidden="true"><g><path d="M23 14L35 5V27H23Z" fill="var(--mc)"/><path d="M20 27H38L41 44H17Z" fill="#eceff4"/><path d="M31 27H38L41 44H33Z" fill="#c8cdd7"/><rect x="14" y="44" width="30" height="106" fill="var(--mc)"/><rect x="18" y="44" width="5" height="106" fill="#fff" fill-opacity=".5"/><rect x="38" y="44" width="6" height="106" fill="#000" fill-opacity=".13"/><rect x="14" y="62" width="30" height="15" fill="#fff"/><rect x="14" y="44" width="30" height="3" fill="#000" fill-opacity=".18"/></g></svg></span></button>
+    <button class="pen" type="button" data-tool="eraser" aria-pressed="false" aria-label="消しゴム"><span class="ps"><svg viewBox="0 0 58 116" aria-hidden="true"><g><path d="M14.500 22C14.500 13 18 8 25 8H35C41 8 43.500 13 43.500 20V54H14.500Z" fill="#f4f5f8" stroke="#aeb5c2" stroke-width="1.500"/><path d="M36 8.500C41 9.500 43 14 43 20V54H36Z" fill="#cdd2db"/><rect x="12" y="46" width="34" height="104" fill="#2a63d4"/><rect x="12" y="60" width="34" height="13" fill="#fff"/><rect x="12" y="73" width="34" height="77" fill="#16181d"/><rect x="38" y="46" width="8" height="104" fill="#000" fill-opacity=".16"/></g></svg></span></button>
+    <button class="pen" type="button" data-tool="lasso" aria-pressed="false" aria-label="投げ縄で選択"><span class="ps"><svg viewBox="0 0 58 116" aria-hidden="true"><g><ellipse cx="29" cy="19" rx="18" ry="14" fill="none" stroke="#8f6fe8" stroke-width="3.800" stroke-dasharray="7 5"/><path d="M25 33C21 40 33 41 29 50" fill="none" stroke="#8f6fe8" stroke-width="3.800" stroke-linecap="round"/><rect x="22" y="48" width="14" height="8" rx="2" fill="#aab1bf"/><path d="M19 56H39C41 70 42 90 42 150H16C16 90 17 70 19 56Z" fill="#7b5bd6"/><path d="M22 58H26C24 74 23 92 23 150H19C19 92 20 74 22 58Z" fill="#b19cf0"/></g></svg></span></button>
+    <button class="pen" type="button" data-tool="laser" aria-pressed="false" aria-label="レーザーポインター"><span class="ps"><svg viewBox="0 0 58 116" aria-hidden="true"><g><circle cx="29" cy="15" r="12" fill="#ff3b30" fill-opacity=".25"/><circle cx="29" cy="15" r="6.200" fill="#ff5a4f"/><circle cx="29" cy="15" r="2.600" fill="#fff"/><path d="M22 29H36L39 40H19Z" fill="#c9ced8"/><rect x="18" y="40" width="22" height="110" fill="#8b919e"/><rect x="21" y="40" width="4" height="110" fill="#d3d7df"/><rect x="25" y="60" width="9" height="17" rx="4.500" fill="#d8342c"/></g></svg></span></button>
+  </span>
+  <span class="tg" id="tgp"></span>
+</div>
+<div id="tsnap" aria-hidden="true"></div>
+<div id="tmenu" class="pop" role="dialog" aria-label="筆箱の位置と大きさ"></div>
+<div id="mpop" class="pop" role="dialog" aria-label="ズーム・表示・設定"><div class="mz" id="mz"></div><div class="mg" id="mg"></div></div>
 <div id="tdd" class="pop" aria-label="開いているノート"></div>
 <div id="tghost" aria-hidden="true"></div>
 
@@ -325,20 +345,22 @@ body.home #home{display:flex}
 </style>
 <section id="home" aria-label="ホーム">
   <div id="hbar">
-    <h1>手書きノート</h1>
+    <h1 class="vh">手書きノート</h1>
+    <div class="htabs" role="tablist" aria-label="ノートとPDFの切り替え"><button type="button" role="tab" id="htn" data-k="note" aria-controls="nl">ノート<small></small></button><button type="button" role="tab" id="htp" data-k="pdf" aria-controls="nl">PDF<small></small></button></div>
+    <h2 id="trh" hidden>ゴミ箱</h2>
     <span id="hst"></span>
+    <button id="trb" type="button" hidden>ゴミ箱</button>
+    <label id="qw"><svg viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L20.500 20.500"/></svg><input id="q" type="search" placeholder="検索" aria-label="ノートを検索" autocomplete="off"></label>
     <button class="b" id="hgear" aria-label="設定" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
     <button class="b" id="hfs" aria-label="全画面"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div>
+  <div id="hact">
+    <button id="newn"><svg viewBox="0 0 24 24"><path d="M12 4.500v15M4.500 12h15"/></svg><span>ノート</span></button>
+    <button id="newi"><svg viewBox="0 0 24 24"><path d="M12 12c-2-3-3.600-4.500-5.700-4.500a4.500 4.500 0 000 9C8.400 16.500 10 15 12 12s3.600-4.500 5.700-4.500a4.500 4.500 0 010 9C15.600 16.500 14 15 12 12z"/></svg><span>無限キャンバス</span></button>
+    <button id="pdfb"><svg viewBox="0 0 24 24"><path d="M6 3h8l4.500 4.500V21H6z"/><path d="M14 3v4.500h4.500M12 11v6M9.500 14.700L12 17.200l2.500-2.500"/></svg><span>PDF</span></button>
+  </div>
   <div id="hin">
-    <div class="htabs" role="tablist" aria-label="ノートとPDFの切り替え"><button type="button" role="tab" id="htn" data-k="note" aria-controls="nl">ノート<small></small></button><button type="button" role="tab" id="htp" data-k="pdf" aria-controls="nl">PDF<small></small></button></div>
-    <div id="hact">
-      <button id="newn"><b>＋</b><span>ノート</span><small>罫線や方眼のページ</small></button>
-      <button id="newi"><b>＋</b><span>無限キャンバス</span><small>右と下に広がる1枚</small></button>
-      <button id="pdfb"><b>⤓</b><span>PDFを読み込む</span><small>プリントに書き込む</small></button>
-    </div>
     <p id="shtip" hidden>ファイルアプリでPDFを長押し →「共有」→「ノート」でも、ここに読み込めるよ。</p>
-    <div id="hlh"><h2 hidden>ゴミ箱</h2><input id="q" type="search" placeholder="タイトルや本文で検索" aria-label="ノートを検索" autocomplete="off"><button id="trb" type="button" hidden>ゴミ箱</button></div>
     <div id="nl"></div>
   </div>
 </section>
@@ -355,7 +377,7 @@ body.home #home{display:flex}
     <button id="learn">ボタンを登録する（押したボタンを覚える）</button>
     <div id="diag" aria-live="polite">ペンのボタンを押すと、届いた信号がここに出るよ。</div>
     <h3>書き心地</h3>
-    <p class="note">色・太さ・筆圧・手ブレ補正・先読みは、ツールバーのペンを<b>もう一度タップ</b>するとペンごとに設定できるよ。</p>
+    <p class="note">色・太さ・筆圧・手ブレ補正・先読みは、選んでるペンを<b>もう一度タップ</b>するとペンごとに設定できるよ。</p>
     <h4>筆圧の感度（「強い」ほど軽い力で太くなる）</h4>
     <div class="seg" id="sPrC"><button data-v="s">強い</button><button data-v="n">ふつう</button><button data-v="h">弱い</button></div>
     <h4>図形補正（書き終わりで止めると直線・円・多角形になる）</h4>
@@ -404,10 +426,13 @@ body.home #home{display:flex}
     <div class="seg" id="sTone"><button data-v="w">白</button><button data-v="c">クリーム</button><button data-v="g">グレー</button></div>
     <h4>開いているノートの表示</h4>
     <div class="seg" id="sTabs"><button data-v="tabs">タブを並べる</button><button data-v="list">▼で一覧</button></div>
-    <h4>ペンなどのツールバー</h4>
-    <div class="seg" id="sMini"><button data-v="off">ふつう</button><button data-v="on">小さく浮かべる</button></div>
-    <h4>ツールバーの位置</h4>
-    <div class="seg" id="sTb"><button data-v="top">上</button><button data-v="bottom">下</button></div>
+    <h4>ペンなどの道具の出し方</h4>
+    <div class="seg" id="sBar"><button data-v="tray">筆箱</button><button data-v="bar">上か下の帯</button><button data-v="mini">小さく浮かべる</button></div>
+    <div id="sTray"></div>
+    <div id="sFullW"><h4>紙の広さ</h4>
+    <div class="seg" id="sFull"><button data-v="on">画面いっぱい</button><button data-v="off">少し小さめ</button></div></div>
+    <h4 class="barO">帯の位置</h4>
+    <div class="seg barO" id="sTb"><button data-v="top">上</button><button data-v="bottom">下</button></div>
     <h3>ページ表示</h3>
     <h4>ページの並べ方</h4>
     <div class="seg" id="sView"><button data-v="single">1ページずつ</button><button data-v="spread">見開き</button></div>
@@ -415,6 +440,9 @@ body.home #home{display:flex}
     <div class="seg" id="sSplitR"><button data-v="0.3">3:7</button><button data-v="0.4">4:6</button><button data-v="0.5">5:5</button><button data-v="0.6">6:4</button><button data-v="0.7">7:3</button></div>
     <h4>ページ番号</h4>
     <div class="seg" id="sPn"><button data-v="on">出す</button><button data-v="off">出さない</button></div>
+    <h4>なめらか表示（120Hzなどから落ちないようにする）</h4>
+    <div class="seg" id="sHz"><button data-v="on">ずっと</button><button data-v="pen">触ってる間だけ</button><button data-v="off">オフ</button></div>
+    <p class="note" id="hzT" style="margin-top:8px" aria-live="off"></p>
     <h4>画面を消さない（書いてる間スリープしない）</h4>
     <div class="seg" id="sWake"><button data-v="on">オン</button><button data-v="off">オフ</button></div>
   </section>
@@ -440,7 +468,7 @@ body.home #home{display:flex}
     <h3>リセット</h3>
     <p class="note">設定だけを最初の状態に戻す。ノートは消えないよ。</p>
     <div class="prow"><button id="cfgReset">設定を最初に戻す</button></div>
-    <p class="note" style="margin-top:16px">手書きノート 2026.12.22-2</p>
+    <p class="note" style="margin-top:16px">手書きノート 2026.12.22-4</p>
   </section>
   <section data-t="data">
   <div id="syncSec" hidden>
@@ -514,11 +542,132 @@ body.glass .th{border-radius:12px;box-shadow:0 1px 0 #0003,0 12px 30px #0007}
 body.glass .th .tag{background:#1b1f27d9;border-radius:8px}
 @media (prefers-reduced-transparency:reduce){body.glass .pop,body.glass #hbar{-webkit-backdrop-filter:none;backdrop-filter:none;background:#1b1f27}}
 </style>
+<style>
+/* ---------- 筆箱 (body.tray): paper fills the screen, the controls float on it ---------- */
+#hl,#hr{display:contents}#more,#tray,#tsnap,#tmenu,#mpop{display:none}
+body.tray{--fl:#2b2f38;--fs:inset 0 1px 0 #ffffff38,0 6px 20px #10182038}
+body.tray #tb{display:none}
+body.tray #hd{position:fixed;left:0;right:0;top:0;z-index:11;display:flex;align-items:flex-start;gap:10px;margin:0;padding:10px 12px;background:none;border:0;box-shadow:none;border-radius:0;pointer-events:none}
+body.tray #hl,body.tray #hr{display:flex;align-items:center;gap:0;height:48px;padding:0 3px;border-radius:24px;background:var(--fl);box-shadow:var(--fs);pointer-events:auto}
+body.tray #hl{flex:0 1 auto;min-width:0;overflow:hidden}body.tray #hr{flex:none;margin-left:auto}
+body.tray #hd .b{width:44px;height:44px;border-radius:22px}body.tray #hd .b svg{width:22px;height:22px}
+body.tray #more{display:grid}body.tray #more svg{fill:currentColor;stroke:none}
+body.tray #tabs{flex:0 1 auto;gap:2px;padding:0}
+body.tray .tab{height:40px;border-radius:20px;font-size:15px}
+body.tray.tlist .tab{padding:0 2px 0 4px;font-size:16px;background:none!important;box-shadow:none!important}
+body.tray.tlist #hd #tlist{width:36px}body.tray.tlist #hd #tlist svg{width:18px;height:18px}
+body.tray.tlist .tab.on2{display:none}
+body.tray #st{align-self:center;padding:5px 12px;border-radius:14px;background:var(--fl);color:var(--ink);pointer-events:none}
+body.tray #st.quiet{display:none}
+body.tray #hr .fmt{display:none}body.tray.typing #hr .fmt{display:grid}
+body.tray .sc{background:#e3e7ed}
+body.tray .pw{padding:66px 0 45vh}
+body.tray .pg{box-shadow:none}
+body.tray .slot:first-child::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:66px;background:var(--paper,#fff)}
+body.tray .addpg{margin:0 24px;border-color:#aab3c0;color:#4d5766;background:none}
+body.tray #hd .b:focus-visible,#tray button:focus-visible{outline:2px solid var(--acc);outline-offset:-3px}
+body.tray .pcl{top:68px}
+body.tray #hint{bottom:var(--hb,14px)}
+body.tray #stage{order:0}
+/* the tray itself. --k = size */
+body.tray #tray{--k:1;--u:calc(var(--k)*1px);position:fixed;left:0;top:0;z-index:12;display:flex;align-items:center;gap:calc(6*var(--u));height:calc(66*var(--u));padding:0 calc(12*var(--u)) 0 calc(4*var(--u));border-radius:calc(24*var(--u));background:var(--fl);box-shadow:var(--fs);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.home #tray,body.home #tmenu,body.home #mpop,body.home.tray #hd{display:none!important}
+#tray *{touch-action:none}
+#tray button{border:0;background:none;padding:0;flex:none}
+#tray .tg{display:flex;align-items:center;flex:none}
+#tray .grip{width:calc(26*var(--u));height:calc(56*var(--u));display:grid;place-items:center;cursor:grab}
+#tray .grip i{width:calc(5*var(--u));height:calc(28*var(--u));border-radius:9px;background:#7d8594}
+#tray .b{width:calc(42*var(--u));height:calc(52*var(--u));border-radius:calc(16*var(--u))}
+#tray .b svg{width:calc(23*var(--u));height:calc(23*var(--u))}
+#tray .pens{gap:calc(2*var(--u))}
+.pen{position:relative;width:calc(50*var(--u));height:calc(66*var(--u))}
+.ps{position:absolute;left:0;bottom:0;width:calc(50*var(--u));height:calc(100*var(--u));overflow:hidden;pointer-events:none}
+.ps svg{display:block;width:100%;height:100%}
+.ps g{transform:translateY(23px);transition:transform .16s cubic-bezier(.3,1.4,.6,1)}
+.pen[aria-pressed=true] .ps g{transform:translateY(1px)}
+.pen::after{content:"";position:absolute;left:0;right:0;top:calc(-14*var(--u));bottom:0}
+#tray .dot{width:calc(38*var(--u));height:calc(52*var(--u));display:grid}
+#tray .dot i{width:calc(24*var(--u));height:calc(24*var(--u));box-shadow:0 0 0 1.5px #ffffff3d}
+#tray .dot:not(.wd)[aria-pressed=true] i{box-shadow:0 0 0 calc(3*var(--u)) var(--fl),0 0 0 calc(5.500*var(--u)) #fff}
+#tray .wd{width:calc(34*var(--u))}#tray .wd i{box-shadow:none;background:#9aa2b0}
+body #tray .wd[aria-pressed=true]{background:none;box-shadow:none}#tray .wd[aria-pressed=true] i{background:#fff}
+#tray .wd i{width:calc(var(--w,8)*1.300*var(--u))!important;height:calc(var(--h,8)*1.300*var(--u))!important}
+#tray .sep{height:calc(26*var(--u));margin:0 calc(5*var(--u));background:#ffffff2b}
+#tray.nw .wd,#tray.nw #tgp .sep{display:none}#tray.nc .dot:not([aria-pressed=true]){display:none}
+/* docked to a side: same tray, standing up, pens point at the paper */
+body.tray #tray[data-d=l],body.tray #tray[data-d=r]{flex-direction:column;width:calc(66*var(--u));height:auto;padding:calc(4*var(--u)) 0 calc(12*var(--u))}
+#tray:is([data-d=l],[data-d=r]) .tg{flex-direction:column}
+#tray:is([data-d=l],[data-d=r]) .grip{width:calc(56*var(--u));height:calc(26*var(--u))}
+#tray:is([data-d=l],[data-d=r]) .grip i{width:calc(28*var(--u));height:calc(5*var(--u))}
+#tray:is([data-d=l],[data-d=r]) .b,#tray:is([data-d=l],[data-d=r]) .dot{width:calc(56*var(--u));height:calc(38*var(--u))}
+#tray:is([data-d=l],[data-d=r]) .wd{height:calc(30*var(--u))}
+#tray:is([data-d=l],[data-d=r]) .sep{width:calc(26*var(--u));height:1px;margin:calc(5*var(--u)) 0}
+#tray:is([data-d=l],[data-d=r]) .pen{width:calc(66*var(--u));height:calc(46*var(--u))}
+#tray:is([data-d=l],[data-d=r]) .pen::after{top:0}
+#tray:is([data-d=l],[data-d=r]) .ps{bottom:auto;top:0;transform-origin:0 0}
+#tray[data-d=l] .ps{transform:translate(calc(100*var(--u)),calc(-2*var(--u))) rotate(90deg)}
+#tray[data-d=r] .ps{transform:translate(calc(-34*var(--u)),calc(48*var(--u))) rotate(-90deg)}
+#tray[data-d=t] .ps{bottom:auto;top:0;transform:rotate(180deg)}
+#tray[data-d=t] .pen::after{top:0;bottom:calc(-14*var(--u))}
+#tray.drag{cursor:grabbing;box-shadow:inset 0 1px 0 #ffffff38,0 18px 44px #10182070}
+#tsnap{position:fixed;z-index:11;border-radius:20px;background:#1f5fd638;border:2px solid #1f5fd6;pointer-events:none}
+#tsnap.on{display:block}
+#tmenu{width:min(300px,calc(100vw - 20px))}#tmenu.on,#mpop.on{display:block}
+.trs h4{margin:12px 0 6px;font-size:13px;color:var(--mut);font-weight:400}.trs h4:first-child{margin-top:0}
+.trs p{margin:10px 0 0!important;font-size:12.5px;line-height:1.55;color:var(--mut)}
+#mpop{right:12px;top:66px;width:min(290px,calc(100vw - 20px));padding:10px}
+#mz{display:flex;align-items:center;border-radius:14px;background:#00000038;margin-bottom:8px}#mz .b{width:48px;height:48px}#mz #zl{flex:1;height:48px;font-size:17px;font-weight:700;color:var(--ink)}
+#mz #zk{border-left:1px solid #ffffff1f;border-radius:0 14px 14px 0}
+#mg{display:grid;gap:2px}#mg .b{width:100%;height:48px;display:flex;align-items:center;gap:14px;padding:0 12px;border-radius:12px;font-size:15.500px;text-align:left}
+#mg .b::after{content:attr(data-l)}
+@media(max-width:640px){body.tray #hd{padding:8px;gap:6px}body.tray #hr .fmt,body.tray.typing #hr .fmt{display:none}}
+@media(max-width:560px){body.tray.typing #hd #sp,body.tray.typing #hd #addimg{display:none}body.tray.typing #hr .fmt{display:grid}}
+/* ---------- home ---------- */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+body #home,body.glass #home{background:#23262d}
+body #hbar,body.glass #hbar{position:static;flex:none;gap:8px;padding:20px clamp(16px,4vw,48px) 14px;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:0;flex-wrap:wrap}
+body #hbar .htabs,body.glass #hbar .htabs{flex:1 0 auto;margin:0;padding:0;gap:26px;background:none;box-shadow:none}
+body #hbar .htabs button,body.glass #hbar .htabs button{flex:none;min-height:48px;padding:0;gap:8px;font-size:30px;font-weight:700;color:#8b92a0;background:none!important;box-shadow:none!important;align-items:baseline;line-height:48px}
+body #hbar .htabs button[aria-selected=true]{color:#fff}
+#hbar .htabs small{font-size:15px;opacity:1;color:#8b92a0}
+#trh{flex:1;margin:0;font-size:28px;line-height:48px}#trh[hidden]{display:none}
+#hst.quiet{display:none}
+#qw{display:flex;align-items:center;gap:8px;flex:0 1 250px;height:46px;padding:0 16px;border-radius:23px;background:#343943;color:#c4c9d3}
+#qw:focus-within{box-shadow:0 0 0 2px var(--acc)}
+#qw svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+body #q,body.glass #q{flex:1;max-width:none;padding:0;border:0;background:none;box-shadow:none;outline:0;border-radius:0;color:#fff}
+#q::placeholder{color:#aab0bc}
+body #trb{min-height:46px;border:0;border-radius:23px;background:#343943;color:#d5d9e1;padding:0 18px}
+body #hin,body.glass #hin{padding:14px clamp(16px,4vw,48px) 130px}
+body.tray .pop,body.home .pop{background:#2b2f38;--mut:#b9c0cb}body.tray .smenu{background:#2b2f38}
+#hin>*{max-width:1500px}
+#hact,body #home[data-k] #hact{position:absolute;left:50%;bottom:22px;z-index:3;transform:translateX(-50%);display:flex;gap:2px;height:62px;padding:7px;border-radius:31px;background:#3a404b;box-shadow:inset 0 1px 0 #ffffff38,0 12px 34px #0008;max-width:calc(100vw - 20px)}
+body #home.tr #hact{display:none}
+body #hact button,body.glass #hact button{display:flex!important;align-items:center;gap:8px;min-height:48px;height:48px;padding:0 18px;border:0!important;border-radius:24px;background:none;box-shadow:none;font-size:15.500px;font-weight:700;white-space:nowrap;color:#fff}
+body #hact button:hover{background:#ffffff14}
+#hact svg{flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#hact span{font-size:inherit}
+body #home[data-k=note] #newn,body #home[data-k=pdf] #pdfb{background:var(--acc)!important;color:#1c1a00;box-shadow:none!important}
+body #home[data-k=pdf] #newn{background:none!important;color:#fff!important;box-shadow:none!important}
+#nl{grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:28px 30px;align-items:start}
+.th,body.glass .th{aspect-ratio:760/1088;padding:0;border-radius:6px;box-shadow:0 8px 22px #0006;background-image:none!important}
+.th .pg{pointer-events:none;box-shadow:none;transform:scale(var(--z,.22))}
+.th .tx{-webkit-user-select:none;user-select:none}
+.th .ik{position:absolute;inset:0;width:100%;height:100%}
+.op:hover .th{transform:none}
+.op:active .th{transform:scale(.985)}
+.cm{padding:11px 36px 0 0}.cm strong{font-size:15px}.cm small{font-size:13px;color:#aab0bc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .del{right:-8px;bottom:0;color:#8b92a0}
+@media(min-width:760px){.card.hero{grid-column:span 2;grid-row:span 2}.hero .th{border-radius:10px;box-shadow:0 18px 46px #0009}.hero .cm strong{font-size:21px}.hero .cm small{font-size:14px}}
+@media(max-width:640px){#hbar .htabs{flex-basis:auto}body #hbar .htabs button{font-size:25px}#qw{order:9;flex:1 0 100%}#nl{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:22px 18px}body #hact button{padding:0 14px;font-size:14.500px}}
+@media(max-width:380px){#newi span{display:none}}
+</style>
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
 const PW=760,PH=1088,CH=400000,PAD=12,CI_MAX=280,LH=32,GIN=7;
+const TR=()=>document.body.classList.contains('tray'),padX=()=>TR()?0:PAD,padY=()=>TR()?66:PAD;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const now=()=>performance.now();
 const RAW='onpointerrawupdate' in window;
@@ -529,10 +678,13 @@ const PEN_W=[1.3,2.3,3.8],CAL_W=[1.2,2.4,4.2],MK_W=[12,18,26],SM=[1,.62,.42,.26]
 const TK={pen:'p',cal:'c',marker:'m',eraser:'e',lasso:'l',laser:'z'};
 const ACTS=[['hold-eraser','押してる間 消しゴム'],['hold-marker','押してる間 マーカー'],['hold-lasso','押してる間 投げ縄'],['toggle','押すたび 消しゴム⇄ペン'],['laser','押すたび レーザー⇄ペン'],['undo','押すと 取り消し'],['redo','押すと やり直し'],['none','なし']];
 const SIGN={b2:'サイドボタン（1）',b4:'サイドボタン（2）',b32:'ペンのお尻'};
-let cfg=Object.assign({paper:'lined',eMode:'stroke',eSize:'m',smooth:1,predict:2,pressure:true,cursor:true,finger:false,view:'single',split:false,ref:null,nib:45,shape:true,ll:false,shapeMs:520,tapUndo:true,eHl:'all',eBack:false,lassoImg:true,glass:'on',tone:'w',pn:true,wake:false,setTab:'pen',palm:'n',hand:'r',prCurve:'n',tbPos:'top',startOpen:'home',sort:'upd',infPaper:'grid',haptic:true,tapType:true,tabMode:'tabs',mini:false,miniPos:null,splitR:.5,btn:null,keys:{}},LS.get('nb_cfg',{}));
+let cfg=Object.assign({paper:'lined',eMode:'stroke',eSize:'m',smooth:1,predict:2,pressure:true,cursor:true,finger:false,view:'single',split:false,ref:null,nib:45,shape:true,ll:false,shapeMs:520,tapUndo:true,eHl:'all',eBack:false,lassoImg:true,glass:'on',tone:'w',pn:true,wake:false,setTab:'pen',palm:'n',hand:'r',prCurve:'n',tbPos:'top',startOpen:'home',sort:'upd',infPaper:'grid',haptic:true,tapType:true,tabMode:'tabs',bar:'tray',full:true,tray:null,mini:false,miniPos:null,splitR:.5,btn:null,keys:{}},LS.get('nb_cfg',{}));
 if(!cfg.btn||typeof cfg.btn!=='object'){const s=cfg.side==='eraser'||cfg.side==='hold-eraser'?'hold-eraser':cfg.side==='marker'||cfg.side==='hold-marker'?'hold-marker':ACTS.some(a=>a[0]===cfg.side)?cfg.side:'hold-eraser';
   cfg.btn={b2:s,b4:'toggle',b32:cfg.tail==='none'?'none':'hold-eraser'}}
 if(!cfg.keys||typeof cfg.keys!=='object')cfg.keys={};delete cfg.lowlat;
+cfg.tray=Object.assign({home:'b',d:'b',p:.5,x:.5,y:.8,size:1,reset:false},cfg.tray||{});
+if(cfg.bar==='tray'&&!cfg.trayOn){cfg.trayOn=1;cfg.mini=false;cfg.tabMode='list'} // first start with the tray
+if(cfg.tray.reset){cfg.tray.d=cfg.tray.home;cfg.tray.p=.5}
 const saveCfg=()=>LS.set('nb_cfg',cfg);
 let posM=null;const POS=()=>posM||(posM=LS.get('nb_pos',{})||{});
 const TD={pen:{c:PEN_C[0],w:2.3,pres:true,smooth:1,pred:2},cal:{c:PEN_C[0],w:2.4,pres:true,smooth:1,pred:2,nib:45},marker:{c:MK_C[0],w:18,straight:false}};
@@ -545,7 +697,8 @@ let notes=[],undoS=[],redoS=[],trash=[],showTrash=false;const TRASH_MS=30*864e5;
 let db=null,assets=null,NOTES='',INKC='',mode='local',readyRes;const ready=new Promise(r=>readyRes=r);
 const rid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
-function status(t){$('st').textContent=t;const h=$('hst');if(h)h.textContent=t}
+const QUIET=/^(保存済み|この端末に保存済み|編集中|保存中…|同期オン|この端末に保存|準備中…|)$/; // routine states stay out of the way; trouble and long jobs show
+function status(t){for(const h of [$('st'),$('hst')])if(h){h.textContent=t;h.classList.toggle('quiet',QUIET.test(t))}}
 let hintT=0;function hint(t){const h=$('hint');h.textContent=t;h.classList.add('on');clearTimeout(hintT);hintT=setTimeout(()=>h.classList.remove('on'),2600)}
 function ctx2d(c){let x=null;try{x=c.getContext('2d',{desynchronized:true})}catch(e){}return x||c.getContext('2d')}
 {let c='';for(let k=1;k<=CI_MAX;k++)c+='.tx .ci'+k+'{padding-left:calc('+k+'*var(--cw))}';const st=document.createElement('style');st.textContent=c;document.head.append(st)}
@@ -698,7 +851,7 @@ class Pane{
   cx(cv){return cfg.ll===true?ctx2d(cv):cv.getContext('2d')}
   mkLive(){if(!this.edit||this.cur)return;const re=k=>{const old=k.canvas,cv=old.cloneNode(false);cv.width=old.width;cv.height=old.height;cv.style.visibility='';old.replaceWith(cv);return this.cx(cv)};this.lc=re(this.lc);this.tc=re(this.tc);this.tipR=null}
   cols(){return this.note&&this.note.inf?1:cfg.view==='spread'?2:1}
-  fitS(){const c=this.cols();return clamp((this.sc.clientWidth-PAD*2-24*(c-1)*.8)/(PW*c+24*(c-1)*.2),.15,1.4)}
+  fitS(){const c=this.cols();if(TR())return clamp(this.sc.clientWidth/(PW*c+24*(c-1)),.15,cfg.full===false?1.4:4);return clamp((this.sc.clientWidth-PAD*2-24*(c-1)*.8)/(PW*c+24*(c-1)*.2),.15,1.4)}
   layout(){const s=this.s,c=this.cols();this.pw.style.gridTemplateColumns=`repeat(${c},max-content)`;this.pw.style.gap=24*s+'px';this.pw.style.setProperty('--s',s);
     if(this.note)for(const pg of this.note.pages){pg.slot.style.width=(pg.W||PW)*s+'px';pg.slot.style.height=(pg.H||PH)*s+'px';pg.el.style.transform=`scale(${s})`}
     if(this===ed)$('zl').textContent=Math.round(s*100)+'%';this.req()}
@@ -757,7 +910,7 @@ class Pane{
     for(const p of note.pages)this.addPageDom(p);
     if(this.edit&&!note.inf){const b=document.createElement('button');b.className='addpg';b.textContent='＋ ページを追加';b.onclick=()=>this.addPage(true);this.pw.append(b);this.addBtn=b}
     this.renumber();this.applyPaper();
-    const ps=POS()[note.id];this.want=ps||{i:0,fy:0,fx:0};if(ps&&!cfg.zLock){if(ps.fit)this.fit=true;else if(ps.s){this.fit=false;this.s=clamp(ps.s,.15,3)}}
+    const ps=POS()[note.id];this.want=ps||{i:0,fy:TR()?-999:0,fx:0};if(ps&&!cfg.zLock){if(ps.fit)this.fit=true;else if(ps.s){this.fit=false;this.s=clamp(ps.s,.15,5)}}
     if(this.fit)this.s=this.fitS();this.layout();this.sc.scrollTop=0;this.sc.scrollLeft=0;this.applyPos();this.render()}
   // where in the note the view is: top-left corner as (page index, offset inside that page in page units)
   savePos(){const n=this.note;if(!n||!n.id||this.want||!this.sc.clientHeight||!n.pages.length)return;const sr=this.sc.getBoundingClientRect(),s=this.s;
@@ -853,9 +1006,9 @@ class Pane{
   removePage(p){const i=this.note.pages.indexOf(p);if(i<0)return;if(this.sel&&this.sel.pg===p)this.clearSel();this.unsharp(p);p.slot.remove();this.note.pages.splice(i,1);
     undoS=undoS.filter(o=>!opHas(o,p.id));redoS=redoS.filter(o=>!opHas(o,p.id));ub();
     if(!this.note.pages.length)this.addPage(false);this.renumber();this.curPg=this.note.pages[Math.min(i,this.note.pages.length-1)];this.layout();dirtyInk(this)}
-  setZoom(ns,ax,ay){ns=clamp(ns,.15,3);const r=this.pw.getBoundingClientRect(),sr=this.sc.getBoundingClientRect();if(ax==null){ax=sr.left+sr.width/2;ay=sr.top+sr.height/3}
-    const cx=(ax-r.left-PAD)/this.s,cy=(ay-r.top-PAD)/this.s;this.s=ns;this.layout();
-    const r2=this.pw.getBoundingClientRect();this.sc.scrollLeft+=r2.left+PAD+cx*ns-ax;this.sc.scrollTop+=r2.top+PAD+cy*ns-ay;this.render()}
+  setZoom(ns,ax,ay){ns=clamp(ns,.15,5);const r=this.pw.getBoundingClientRect(),sr=this.sc.getBoundingClientRect();if(ax==null){ax=sr.left+sr.width/2;ay=sr.top+sr.height/3}
+    const cx=(ax-r.left-padX())/this.s,cy=(ay-r.top-padY())/this.s;this.s=ns;this.layout();
+    const r2=this.pw.getBoundingClientRect();this.sc.scrollLeft+=r2.left+padX()+cx*ns-ax;this.sc.scrollTop+=r2.top+padY()+cy*ns-ay;this.render()}
   /* --- selection (lasso) --- */
   initSel(){
     const drag=(e,mode)=>{const sel=this.sel;if(!sel)return;e.preventDefault();e.stopPropagation();const box=this.sbox;try{box.setPointerCapture(e.pointerId)}catch(_){}
@@ -879,7 +1032,7 @@ class Pane{
     const [a0,b0]=T(sel.bb[0],sel.bb[1]),[a1,b1]=T(sel.bb[2],sel.bb[3]),pad=8;
     const L=r.left-er.left+a0*s-pad,Tp=r.top-er.top+b0*s-pad,W=(a1-a0)*s+pad*2,H=(b1-b0)*s+pad*2;
     Object.assign(this.sbox.style,{left:L+'px',top:Tp+'px',width:W+'px',height:H+'px'});
-    const mw=this.smenu.offsetWidth||280,mh=this.smenu.offsetHeight||46;let mx=clamp(L,4,er.width-mw-4),my=Tp-mh-10;if(my<4)my=Math.min(er.height-mh-4,Tp+H+10);
+    const mw=this.smenu.offsetWidth||280,mh=this.smenu.offsetHeight||46;let mx=clamp(L,4,er.width-mw-4),my=Tp-mh-10;if(my<(TR()?64:4))my=Math.min(er.height-mh-4,Tp+H+10);
     Object.assign(this.smenu.style,{left:mx+'px',top:my+'px'})}
   previewImgs(){const sel=this.sel,xf=sel.xf;for(const d of [...sel.pg.il.children,...(sel.pg.ib?sel.pg.ib.children:[])]){const im=sel.pg.imgs.find(i=>i.id===d.dataset.id);if(!im||!sel.imgIds.has(im.id))continue;
     d.style.left=(xf.ax+(im.x-xf.ax)*xf.k+xf.dx)+'px';d.style.top=(xf.ay+(im.y-xf.ay)*xf.k+xf.dy)+'px';d.style.width=im.w*xf.k+'px';if(im.k==='t')d.style.fontSize=im.fs*xf.k+'px'}}
@@ -1156,7 +1309,7 @@ async function upPdf(src,blob){await ready;if(!assets||blob.size>PDF_UP)return;t
 async function settle(n){const P=[PA,PB].find(x=>x.note&&x.note.id===n.id);
   if(P){if(P.note!==n){P.note.src=n.src;const by=new Map(n.pages.map(p=>[p.id,p.bg]));for(const p of P.note.pages){const b=by.get(p.id);if(b&&p.bg&&!p.bg.a&&!p.bg.src){p.bg.a=b.a;p.bg.src=b.src;p.bg.url=b.url;const g=p.el.querySelector('.bgimg');if(g)g.src=b.url}}}dirty(P);return}
   if(!notes.some(x=>x.id===n.id))return;try{const m=metaOf(n);await putMeta(n.id,m);upsert(n.id,m)}catch(e){console.error(e)}}
-let tipN=0;function tipPdf(n){if(n.tipped||tipN>2||!ed||ed.note!==n)return;n.tipped=true;tipN++;hint('⚙ →「ページ」で元のPDFを選ぶと、拡大してもくっきりするよ')}
+let tipN=0;function tipPdf(n){if(n.tipped||tipN>2||!ed||ed.note!==n)return;n.tipped=true;tipN++;hint((TR()?'「…」→ 設定':'⚙')+' →「ページ」で元のPDFを選ぶと、拡大してもくっきりするよ')}
 function syncPdfSrc(){const n=ed.note,on=!!(n&&n.pages.some(p=>p.bg)),has=on&&!!n.src;$('pdfSrc').hidden=!on;if(!on)return;
   $('pdfSrcT').textContent=has?'元のPDFから描いてるから、拡大してもくっきり見えるよ。':'前に読み込んだPDFは画像だけ残ってて、拡大するとぼやける。同じPDFをもう一度選ぶとくっきりするよ。書き込みはそのまま。';
   $('pdfSrcB').textContent=has?'元のPDFを選び直す':'元のPDFを選ぶ'}
@@ -1195,14 +1348,15 @@ $('fh').onclick=()=>{if(!inTxt())return;const v=(document.queryCommandValue('for
 $('fl').onclick=()=>{if(inTxt())document.execCommand('insertUnorderedList')};
 
 /* ---------- tools ---------- */
-function renderPal(){const el=$('pal');el.textContent='';if(!['pen','cal','marker'].includes(tool))return;const T=cfg.tools[tool];
-  const mkr=tool==='marker',cs=(mkr?MK_C:PEN_C).slice(),ws=mkr?MK_W:tool==='cal'?CAL_W:PEN_W;if(!cs.includes(T.c))cs.push(T.c);
+function renderPal(){const el=$('pal');el.textContent='';const ink=['pen','cal','marker'].includes(tool),tl=ink?tool:prevInk;if(!ink&&!TR())return;const T=cfg.tools[tl];
+  const tray=$('tray');tray.style.setProperty('--pc',cfg.tools.cal.c);tray.style.setProperty('--mc',cfg.tools.marker.c);const use=()=>{saveCfg();if(tool!==tl)setTool(tl);else renderPal()};
+  const mkr=tl==='marker',cs=(mkr?MK_C:PEN_C).slice(),ws=mkr?MK_W:tl==='cal'?CAL_W:PEN_W;if(!cs.includes(T.c))cs.push(T.c);
   cs.forEach((c,i)=>{const b=document.createElement('button');b.className='dot';b.setAttribute('aria-label','色 '+(i+1));b.setAttribute('aria-pressed',c===T.c);
-    const d=document.createElement('i');d.style.background=c;b.append(d);b.onclick=()=>{T.c=c;saveCfg();renderPal()};el.append(b)});
+    const d=document.createElement('i');d.style.background=c;b.append(d);b.onclick=()=>{if(TR()&&tool===tl&&c===T.c){if($('tp').classList.contains('on'))closeTP();else openTP(tl,b);return}T.c=c;use()};el.append(b)});
   const sp=document.createElement('span');sp.className='sep';el.append(sp);
   ws.forEach((w,i)=>{const b=document.createElement('button');b.className='dot wd';b.setAttribute('aria-label',['細','中','太'][i]);b.setAttribute('aria-pressed',Math.abs(w-T.w)<.05);
-    const d=document.createElement('i');const z=6+i*5;d.style.width=d.style.height=z+'px';if(tool==='cal'){d.style.borderRadius='2px';d.style.height=Math.max(3,z/3)+'px';d.style.transform='rotate('+(T.nib??45)+'deg)'}
-    b.append(d);b.onclick=()=>{T.w=w;saveCfg();renderPal()};el.append(b)})}
+    const d=document.createElement('i');const z=6+i*5;d.style.width=d.style.height=z+'px';if(tl==='cal'){d.style.borderRadius='2px';d.style.height=Math.max(3,z/3)+'px';d.style.transform='rotate('+(T.nib??45)+'deg)'}
+    d.style.setProperty('--w',z);d.style.setProperty('--h',tl==='cal'?Math.max(3,z/3):z);b.append(d);b.onclick=()=>{T.w=w;use()};el.append(b)});placeTray()}
 function setTool(t){if(t==='pen')t='cal';if(['pen','cal','marker'].includes(t))prevInk=t;tool=t;document.querySelectorAll('[data-tool]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tool===t));
   if(t!=='lasso')ed.clearSel();closeTP();renderPal();if(t==='lasso')hint('囲むと選択、画像や線はタップでも選べる');else if(t==='laser')hint('レーザーは書いても残らないよ');else if(!LS.get('nb_tptip',0)){hint('もう一度タップすると、このペンの詳しい設定が出るよ');LS.set('nb_tptip',1)}}
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{const t=b.dataset.tool;if(tool===t){if($('tp').classList.contains('on'))closeTP();else openTP(t,b)}else setTool(t)});
@@ -1233,8 +1387,8 @@ function openTP(t,btn){const p=$('tp');p.textContent='';const T=cfg.tools[t];
     ri.oninput=()=>{const v=+ri.value;cfg.eSize=v;ro.textContent=v+'px';shw(v);saveCfg()}}
   else if(t==='lasso')el('p','囲むと選択。線や画像はタップでも選べる。選んだら移動・拡大・色変え・複製・削除、手書きは「文字化」で文字にできるよ。');
   else el('p','書いた線は残らず、少しすると消えるよ。説明や発表のときに。');
-  const r=btn.getBoundingClientRect();p.classList.add('on');p.style.top=(r.bottom+8+p.offsetHeight<=innerHeight-8?r.bottom+8:Math.max(8,r.top-p.offsetHeight-8))+'px';p.style.left=clamp(r.left-10,8,innerWidth-p.offsetWidth-8)+'px';draw()}
-document.addEventListener('pointerdown',e=>{if($('tp').classList.contains('on')&&!e.target.closest('#tp,[data-tool]'))closeTP();if($('tdd').classList.contains('on')&&!e.target.closest('#tdd,#tlist'))closeTdd()});
+  const r=btn.getBoundingClientRect();p.classList.add('on');if(btn.closest('#tray')){besideTray(p,r);draw();return}p.style.top=(r.bottom+8+p.offsetHeight<=innerHeight-8?r.bottom+8:Math.max(8,r.top-p.offsetHeight-8))+'px';p.style.left=clamp(r.left-10,8,innerWidth-p.offsetWidth-8)+'px';draw()}
+document.addEventListener('pointerdown',e=>{if($('tp').classList.contains('on')&&!e.target.closest('#tp,[data-tool],#tray .dot'))closeTP();if($('tmenu').classList.contains('on')&&!e.target.closest('#tmenu,#tgrip'))closeTm();if($('mpop').classList.contains('on')&&!e.target.closest('#mpop,#more'))closeMp();if($('tdd').classList.contains('on')&&!e.target.closest('#tdd,#tlist,body.tray.tlist .tab'))closeTdd()});
 function syncBtns(){$('fg').setAttribute('aria-pressed',cfg.finger);$('vw').setAttribute('aria-pressed',cfg.view==='spread');$('sp').setAttribute('aria-pressed',!!cfg.split);document.body.classList.toggle('split',!!cfg.split);applySplitR()}
 $('fg').onclick=()=>{cfg.finger=!cfg.finger;saveCfg();syncBtns();hint(cfg.finger?'指・マウスでも描ける（2本指でスクロール）':'指はスクロールとタイプ、描くのはペンだけ')};
 function setView(v){cfg.view=v;saveCfg();syncBtns();for(const p of [PA,PB]){p.fit=true;p.resize()}}
@@ -1259,7 +1413,7 @@ const saveTabs=()=>LS.set('nb_tabs',tabs);
 function addTab(id){if(!tabs.includes(id)){const cur=ed.note?tabs.indexOf(ed.note.id):-1;if(cur>=0)tabs.splice(cur+1,0,id);else tabs.push(id)}saveTabs()}
 function dropTab(id){tabs=tabs.filter(x=>x!==id);saveTabs();renderTabs()}
 function paneOf(id){if(PA.note&&PA.note.id===id)return PA;if(cfg.split&&PB.note&&PB.note.id===id)return PB;return null}
-function titleOf(id){const p=paneOf(id);const t=p?p.note.title:((notes.find(x=>x.id===id)||{}).title);return t||'無題のノート'}
+function titleOf(id){const p=paneOf(id),m=notes.find(x=>x.id===id)||{};return p&&p.note.title||nameOf(p?Object.assign({},m,{title:''}):m)}
 function renderTabs(){if(tabDragging||tabEditing){tabsPending=true;return}tabsPending=false;const box=$('tabs');box.textContent='';
   for(const id of tabs){const t=document.createElement('div');t.className='tab';t.dataset.id=id;t.setAttribute('role','tab');
     const on=!!(ed.note&&ed.note.id===id),on2=!on&&!!paneOf(id);if(on)t.classList.add('on');if(on2)t.classList.add('on2');t.setAttribute('aria-selected',on);
@@ -1276,10 +1430,10 @@ function tabDrag(t,id){t.addEventListener('pointerdown',e=>{if(e.button>0)return
     if(drag){g.style.left=ev.clientX+'px';g.style.top=ev.clientY+'px';dropHint(ev.clientX,ev.clientY)}};
   const up=ev=>{t.removeEventListener('pointermove',mv);t.removeEventListener('pointerup',up);t.removeEventListener('pointercancel',up);
     if(drag){tabDragging=false;t.classList.remove('dragging');g.style.display='none';$('dropz').style.display='none';const z=ev.type==='pointerup'?dropAt(ev.clientX,ev.clientY):null;if(z)doDrop(z,id,ev.clientX);else if(tabsPending)renderTabs();return}
-    if(ev.type!=='pointerup')return;const tn=now();
+    if(ev.type!=='pointerup')return;const tn=now();if(TR()&&cfg.tabMode==='list'){$('tlist').click();return}
     if(lastTap.id===id&&tn-lastTap.t<450&&ed.note&&ed.note.id===id){lastTap={id:null,t:0};renameTab(t,id)}else{lastTap={id,t:tn};tabOpen(id)}};
   t.addEventListener('pointermove',mv);t.addEventListener('pointerup',up);t.addEventListener('pointercancel',up)})}
-function dropAt(x,y){const s=$('stage').getBoundingClientRect();
+function dropAt(x,y){if(TR()&&cfg.tabMode!=='list'){const h=$('hl').getBoundingClientRect();if(y<=h.bottom+6&&x<=h.right+10)return{k:'tabs'}}const s=$('stage').getBoundingClientRect();
   if(x>=s.left&&x<=s.right&&y>=s.top&&y<=s.bottom){const port=isPort(),f=port?(y-s.top)/s.height:(x-s.left)/s.width;const sr=cfg.split?clamp(+cfg.splitR||.5,.2,.8):.5;return{k:'pane',side:f<sr?'A':'B',port}}
   const tb=$('tabs').getBoundingClientRect();if(!document.body.classList.contains('tlist')&&y>=tb.top-12&&y<=tb.bottom+12)return{k:'tabs'};return null}
 function dropHint(x,y){const z=dropAt(x,y),d=$('dropz');if(!z||z.k!=='pane'){d.style.display='none';return}d.style.display='block';
@@ -1320,11 +1474,68 @@ function renderTdd(){const d=$('tdd');d.textContent='';
         inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter'){e.preventDefault();fin(true)}else if(e.key==='Escape'){e.preventDefault();fin(false)}});inp.addEventListener('blur',()=>fin(true))};r.append(l,rn,sb,x)}
     else r.append(l,sb,x);d.append(r)}
   const nb=document.createElement('button');nb.className='tdn';nb.type='button';nb.textContent='＋ 新しいノート';nb.onclick=async()=>{closeTdd();await flush();newNote()};d.append(nb)}
-function placeHdBtns(){const mv=cfg.tabMode==='list'&&!cfg.mini;document.body.classList.toggle('hdmv',mv);const r=$('tbr'),h=$('hd');
-  if(mv){for(const id of ['tlist','gear','fs'])r.append($(id))}else if($('tlist').parentNode!==h){h.insertBefore($('tlist'),$('gear').parentNode===h?$('gear'):$('fs').parentNode===h?$('fs'):null);h.append($('gear'),$('fs'))}
-  requestAnimationFrame(()=>{for(const p of [PA,PB])p.resize()})}
+/* where each button lives. Their first place is remembered, so every layout starts from the same state. */
+const spot=new Map();function put(id,to){const e=$(id);if(!spot.has(id)){const c=document.createComment(id);e.before(c);spot.set(id,c)}to.append(e)}
+function putBack(){for(const [id,c] of spot)c.after($(id))}
+const LBL={vw:'見開き',fg:'指・マウスでも描く',fs:'全画面',gear:'設定'};
+function placeHdBtns(){putBack();const tr=TR(),mv=!tr&&cfg.tabMode==='list'&&!cfg.mini;document.body.classList.toggle('hdmv',mv);
+  if(mv)for(const id of ['tlist','gear','fs'])put(id,$('tbr'));
+  if(tr){put('tlist',$('hl'));put('tnew',$('hl'));for(const id of ['fb','fh','fl']){put(id,$('hr'));$(id).classList.add('fmt')}
+    for(const id of ['sp','addimg','more'])put(id,$('hr'));for(const id of ['zo','zl','zi','zk'])put(id,$('mz'));for(const id of ['vw','fg','fs','gear']){put(id,$('mg'));$(id).dataset.l=LBL[id]}
+    for(const id of ['undo','redo'])put(id,$('tgu'));put('pal',$('tgp'))}
+  requestAnimationFrame(()=>{placeTray();for(const p of [PA,PB])p.resize()})}
+const barMode=()=>cfg.mini?'mini':cfg.bar==='bar'?'bar':'tray';
+function setBar(v){cfg.mini=v==='mini';if(v!=='mini')cfg.bar=v;saveCfg();applyLook();setTool(tool);refit();requestAnimationFrame(placeMini)}
+function refit(){requestAnimationFrame(()=>{for(const p of [PA,PB])if(p.note){p.fit=true;p.resize()}})}
+/* ---------- the tray: docked to an edge (b t l r) or free (f), any size ---------- */
+const EDGE=[['b','下'],['t','上'],['l','左'],['r','右']];
+function placeTray(at){const t=$('tray');if(!TR()||document.body.classList.contains('home'))return;const c=cfg.tray,W=innerWidth,H=innerHeight,M=12,d=c.d,side=d==='l'||d==='r';
+  t.dataset.d=d;t.classList.remove('nw','nc');let k=clamp(+c.size||1,.6,1.6);const set=()=>t.style.setProperty('--k',k);set();
+  const len=()=>side?t.offsetHeight:t.offsetWidth,room=side?H-68-M:W-M*2;
+  if(len()>room){t.classList.add('nw');if(len()>room)t.classList.add('nc');if(len()>room){k=Math.max(.5,k*room/len());set()}}
+  const w=t.offsetWidth,h=t.offsetHeight,up=34*k;let x,y;
+  if(at){x=at[0]-w/2;y=at[1]-h/2}
+  else if(side){x=d==='l'?M:W-w-M;y=c.p*H-h/2}
+  else if(d==='f'){x=c.x*W-w/2;y=c.y*H-h/2}
+  else{x=c.p*W-w/2;y=H-h-M;if(d==='t'){const a=$('hl').getBoundingClientRect().right+8,b=$('hr').getBoundingClientRect().left-8,cx=clamp(x,M,W-w-M);y=cx>=a&&cx+w<=b?10:66}}
+  x=clamp(x,M,Math.max(M,W-w-M));y=clamp(y,at?M:side?66:d==='t'?10:Math.min(66+up,H-h-M),Math.max(M,H-h-M));
+  t.style.transform='translate('+Math.round(x)+'px,'+Math.round(y)+'px)';
+  document.documentElement.style.setProperty('--hb',(d==='b'||d==='f'&&y+h>H-90)?Math.round(H-y+up+10)+'px':'14px')}
+// put a popup next to the tray, on the paper side
+function besideTray(p,r){const t=$('tray').getBoundingClientRect(),k=+getComputedStyle($('tray')).getPropertyValue('--k')||1,g=34*k+10,d=cfg.tray.d,w=p.offsetWidth,h=p.offsetHeight;let x=r.left+r.width/2-w/2,y;
+  if(d==='l'){x=t.right+g;y=r.top+r.height/2-h/2}else if(d==='r'){x=t.left-g-w;y=r.top+r.height/2-h/2}else if(d==='t')y=t.bottom+g;else y=t.top-g-h>=8?t.top-g-h:t.bottom+10;
+  p.style.right='auto';p.style.left=clamp(x,8,Math.max(8,innerWidth-w-8))+'px';p.style.top=clamp(y,8,Math.max(8,innerHeight-h-8))+'px'}
+function buildTray(box){box.className='trs';box.textContent='';const c=cfg.tray,el=(g,t,p)=>{const e=document.createElement(g);if(t!=null)e.textContent=t;(p||box).append(e);return e};
+  const sg=(lab,opts,val,fn)=>{el('h4',lab);const s=el('div');s.className='seg';for(const [v,t] of opts){const b=el('button',t,s);b.type='button';b.setAttribute('aria-pressed',v===val);b.onclick=()=>{for(const x of s.children)x.setAttribute('aria-pressed',x===b);fn(v);saveCfg();placeTray();if(box.id==='tmenu')besideTray(box,$('tgrip').getBoundingClientRect())}}};
+  sg('筆箱の最初の位置',EDGE,c.home,v=>{c.home=c.d=v;c.p=.5});
+  el('h4','大きさ');const r=el('div');r.className='rv';const i=el('input',null,r),o=el('output',Math.round(c.size*100)+'%',r);i.type='range';i.min=60;i.max=160;i.step=5;i.value=c.size*100;i.setAttribute('aria-label','筆箱の大きさ');
+  i.oninput=()=>{c.size=i.value/100;o.textContent=i.value+'%';saveCfg();placeTray()};i.onchange=()=>{if(box.id==='tmenu')besideTray(box,$('tgrip').getBoundingClientRect())};
+  sg('アプリを開いたとき',[[false,'前に置いた場所'],[true,'最初の位置']],!!c.reset,v=>{c.reset=v});
+  el('p','筆箱はドラッグで好きな場所に動かせる。画面の端に寄せるとくっつくよ。')}
+function closeTm(){$('tmenu').classList.remove('on');$('tgrip').setAttribute('aria-expanded','false')}
+function closeMp(){$('mpop').classList.remove('on');$('more').setAttribute('aria-expanded','false')}
+$('tgrip').onclick=()=>{const m=$('tmenu');if(m.classList.contains('on')){closeTm();return}closeTP();buildTray(m);m.className='pop trs on';besideTray(m,$('tgrip').getBoundingClientRect());$('tgrip').setAttribute('aria-expanded','true')};
+$('more').addEventListener('pointerdown',e=>e.preventDefault());
+$('more').onclick=()=>{const on=!$('mpop').classList.contains('on');closeTdd();$('mpop').classList.toggle('on',on);$('more').setAttribute('aria-expanded',on)};
+$('mg').addEventListener('click',e=>{if(e.target.closest('button'))closeMp()});
+document.addEventListener('focusin',e=>{if(e.target.closest&&e.target.closest('.pane .tx'))document.body.classList.add('typing')});
+document.addEventListener('focusout',e=>{if(e.target.closest&&e.target.closest('.pane .tx'))document.body.classList.remove('typing')});
+{const t=$('tray');let g=null,skip=0;
+  const edge=(x,y)=>{const W=innerWidth,H=innerHeight,L=[['l',x],['r',W-x],['t',y],['b',H-y]].sort((a,b)=>a[1]-b[1])[0];return L[1]<74?L[0]:null};
+  const snap=d=>{const z=$('tsnap');z.classList.toggle('on',!!d);if(!d)return;Object.assign(z.style,d==='l'||d==='r'?{top:'16%',bottom:'16%',height:'auto',width:'22px',left:d==='l'?'8px':'auto',right:d==='r'?'8px':'auto'}:{left:'16%',right:'16%',width:'auto',height:'22px',top:d==='t'?'8px':'auto',bottom:d==='b'?'8px':'auto'})};
+  t.addEventListener('pointerdown',e=>{if(e.button>0||g)return;const r=t.getBoundingClientRect();g={id:e.pointerId,sx:e.clientX,sy:e.clientY,ox:e.clientX-(r.left+r.width/2),oy:e.clientY-(r.top+r.height/2),grip:!!e.target.closest('.grip'),on:false}});
+  // on the window: a fast mouse leaves the tray before the drag has started
+  addEventListener('pointermove',e=>{if(!g||g.id!==e.pointerId)return;if(!g.on){if(Math.hypot(e.clientX-g.sx,e.clientY-g.sy)<(g.grip?6:14))return;g.on=true;closeTP();closeTm();t.classList.add('drag');try{t.setPointerCapture(g.id)}catch(_){}}
+    placeTray([e.clientX-g.ox,e.clientY-g.oy]);snap(edge(e.clientX,e.clientY))});
+  const end=e=>{if(!g||g.id!==e.pointerId)return;const q=g;g=null;if(!q.on)return;skip=now();t.classList.remove('drag');snap(null);const c=cfg.tray,d=e.type==='pointerup'?edge(e.clientX,e.clientY):null;
+    if(e.type==='pointerup'){if(d){c.d=d;c.p=d==='l'||d==='r'?clamp((e.clientY-q.oy)/innerHeight,0,1):clamp((e.clientX-q.ox)/innerWidth,0,1);if(Math.abs(c.p-.5)<.05)c.p=.5}
+      else{c.d='f';c.x=clamp((e.clientX-q.ox)/innerWidth,0,1);c.y=clamp((e.clientY-q.oy)/innerHeight,0,1)}saveCfg()}placeTray()};
+  addEventListener('pointerup',end);addEventListener('pointercancel',end);
+  t.addEventListener('click',e=>{if(now()-skip<60){e.stopPropagation();e.preventDefault()}},true);
+  t.addEventListener('contextmenu',e=>e.preventDefault())}
+addEventListener('resize',()=>placeTray());
 function closeTdd(){$('tdd').classList.remove('on');$('tlist').setAttribute('aria-expanded','false')}
-$('tlist').onclick=()=>{if($('tdd').classList.contains('on')){closeTdd();return}renderTdd();const d=$('tdd'),r=$('tlist').getBoundingClientRect();d.classList.add('on');d.style.right=Math.max(8,innerWidth-r.right)+'px';d.style.top=(r.bottom+6+d.offsetHeight<=innerHeight-8?r.bottom+6:Math.max(8,r.top-d.offsetHeight-6))+'px';$('tlist').setAttribute('aria-expanded','true')};
+$('tlist').onclick=()=>{if($('tdd').classList.contains('on')){closeTdd();return}renderTdd();const d=$('tdd'),r=$('tlist').getBoundingClientRect();d.classList.add('on');if(TR()){d.style.right='auto';d.style.left='12px';d.style.top='66px';$('tlist').setAttribute('aria-expanded','true');return}d.style.left='auto';d.style.right=Math.max(8,innerWidth-r.right)+'px';d.style.top=(r.bottom+6+d.offsetHeight<=innerHeight-8?r.bottom+6:Math.max(8,r.top-d.offsetHeight-6))+'px';$('tlist').setAttribute('aria-expanded','true')};
 $('tnew').onclick=async()=>{await flush();newNote()};
 /* split divider */
 $('spl').addEventListener('pointerdown',e=>{e.preventDefault();const el=$('spl');try{el.setPointerCapture(e.pointerId)}catch(_){}const st=$('stage').getBoundingClientRect(),port=isPort();
@@ -1336,7 +1547,7 @@ $('spl').addEventListener('keydown',e=>{const d=e.key==='ArrowLeft'||e.key==='Ar
 /* mini toolbar */
 function placeMini(){const m=$('mini');if(!document.body.classList.contains('mini'))return;const p=cfg.miniPos||[.5,.9];const w=m.offsetWidth,h=m.offsetHeight;
   m.style.left=clamp(p[0]*innerWidth-w/2,6,innerWidth-w-6)+'px';m.style.top=clamp(p[1]*innerHeight-h/2,6,innerHeight-h-6)+'px'}
-function setMini(on){cfg.mini=!!on;saveCfg();document.body.classList.toggle('mini',cfg.mini);placeHdBtns();closeTP();requestAnimationFrame(()=>{placeMini();for(const p of [PA,PB])p.resize()})}
+function setMini(on){closeTP();setBar(on?'mini':cfg.bar==='bar'?'bar':'tray')}
 $('tmin').onclick=()=>setMini(true);$('mexp').onclick=()=>setMini(false);
 for(const b of document.querySelectorAll('.mu'))b.onclick=()=>undo();for(const b of document.querySelectorAll('.mr'))b.onclick=()=>redo();
 $('mini').addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;e.preventDefault();const m=$('mini');try{m.setPointerCapture(e.pointerId)}catch(_){}
@@ -1371,6 +1582,7 @@ function syncSet(){renderBtns();syncPdfSrc();const B=v=>v?'on':'off',sv=()=>save
   seg('sTone',cfg.tone||'w',v=>{cfg.tone=v;sv();applyLook()});
   seg('sView',cfg.view,v=>setView(v));
   seg('sPn',B(cfg.pn!==false),v=>{cfg.pn=v==='on';sv();applyLook()});
+  seg('sHz',cfg.hz||'on',v=>{cfg.hz=v;sv();hzSync()});hzWatch();
   seg('sWake',B(cfg.wake),v=>{cfg.wake=v==='on';sv();if(cfg.wake&&!('wakeLock' in navigator))hint('この画面では使えないみたい');wake()});
   seg('sPaper',ed.note?ed.note.paper:cfg.paper,v=>{if(ed.note){ed.note.paper=v;ed.applyPaper();dirty()}});
   seg('sNewPaper',cfg.paper,v=>{cfg.paper=v;sv()});
@@ -1383,7 +1595,8 @@ function syncSet(){renderBtns();syncPdfSrc();const B=v=>v?'on':'off',sv=()=>save
   seg('sStart',cfg.startOpen==='last'?'last':'home',v=>{cfg.startOpen=v;sv()});
   seg('sSort',cfg.sort==='title'?'title':'upd',v=>{cfg.sort=v;sv();renderList()});
   seg('sTabs',cfg.tabMode==='list'?'list':'tabs',v=>{cfg.tabMode=v;sv();applyLook();renderTabs()});
-  seg('sMini',cfg.mini?'on':'off',v=>setMini(v==='on'));
+  seg('sBar',barMode(),v=>{setBar(v);syncSet()});buildTray($('sTray'));$('sTray').hidden=$('sFullW').hidden=barMode()!=='tray';for(const x of document.querySelectorAll('.barO'))x.hidden=barMode()!=='bar';
+  seg('sFull',cfg.full===false?'off':'on',v=>{cfg.full=v==='on';sv();refit()});
   seg('sSplitR',String(cfg.splitR||.5),v=>{cfg.splitR=+v;sv();applySplitR()})}
 $('cfgReset').onclick=()=>ask('設定を最初の状態に戻す？ペンの色・太さやボタンの割り当ても戻るよ。ノートは消えない。',()=>{try{localStorage.removeItem('nb_cfg')}catch(e){}location.reload()},{yes:'戻す',wait:500});
 const buzz=()=>{if(cfg.haptic!==false&&navigator.vibrate)try{navigator.vibrate(12)}catch(e){}};
@@ -1395,15 +1608,30 @@ function isPalm(x,y,w,h){const P=cfg.palm||'n';if(P==='off')return false;const d
 const SET_IN_PAGE=['pen','touch','view','page','more','data'];
 function setTab(t){if(!SET_IN_PAGE.includes(t)||(t==='data'&&$('tabData').hidden))t='pen';cfg.setTab=t;saveCfg();
   for(const b of document.querySelectorAll('.stabs button'))b.setAttribute('aria-selected',b.dataset.t===t);
-  for(const x of document.querySelectorAll('.sbody section'))x.classList.toggle('on',x.dataset.t===t);$('set').querySelector('.sbody').scrollTop=0}
+  for(const x of document.querySelectorAll('.sbody section'))x.classList.toggle('on',x.dataset.t===t);if(t==='view')hzWatch();$('set').querySelector('.sbody').scrollTop=0}
 for(const b of document.querySelectorAll('.stabs button'))b.onclick=()=>setTab(b.dataset.t);
 function closeSet(){$('set').classList.remove('on');$('setbg').classList.remove('on');$('gear').setAttribute('aria-expanded','false');$('hgear').setAttribute('aria-expanded','false');learning=false}
 function toggleSet(btn){const on=!$('set').classList.contains('on');if(!on){closeSet();return}
   const hm=document.body.classList.contains('home');$('set').classList.toggle('hm',hm);syncSet();setTab(cfg.setTab||'pen');
   $('setbg').classList.add('on');$('set').classList.add('on');btn.setAttribute('aria-expanded','true')}
 $('setx').onclick=closeSet;
-function applyLook(){const b=document.body;placeHdBtns();b.classList.toggle('tlist',cfg.tabMode==='list');b.classList.toggle('mini',!!cfg.mini);b.classList.toggle('tbb',cfg.tbPos==='bottom');b.classList.toggle('glass',cfg.glass!=='off');b.classList.toggle('nopn',cfg.pn===false);
+function applyLook(){const b=document.body;b.classList.toggle('tray',barMode()==='tray');placeHdBtns();b.classList.toggle('tlist',cfg.tabMode==='list');b.classList.toggle('mini',!!cfg.mini);b.classList.toggle('tbb',cfg.tbPos==='bottom');b.classList.toggle('glass',cfg.glass!=='off');b.classList.toggle('nopn',cfg.pn===false);
   document.documentElement.style.setProperty('--paper',{w:'#ffffff',c:'#fbf5e6',g:'#eceef1'}[cfg.tone]||'#ffffff')}
+/* A page can't choose the screen's refresh rate; the tablet lowers it when nothing on screen changes. So a tiny, nearly invisible
+   dot keeps moving. It runs on the compositor, so it costs the pen nothing. (element.animate: also runs with reduced motion on, since nobody sees it) */
+let hzA=null,hzT=0,hzOn=false;
+function hzSync(){const m=cfg.hz||'on',want=m==='on'||m==='pen'&&hzOn;
+  if(want&&!hzA){const d=document.createElement('div');d.id='hzd';d.setAttribute('aria-hidden','true');d.style.cssText='position:fixed;left:0;bottom:0;width:6px;height:6px;background:#888;opacity:.012;pointer-events:none;z-index:60;will-change:transform';document.body.append(d);
+    hzA=d.animate([{transform:'translateX(0)'},{transform:'translateX(24px)'}],{duration:700,iterations:Infinity,direction:'alternate'})}
+  else if(!want&&hzA){hzA.cancel();hzA=null;$('hzd').remove()}}
+const hzTouch=()=>{if(cfg.hz!=='pen')return;clearTimeout(hzT);hzT=setTimeout(()=>{hzOn=false;hzSync()},5000);if(!hzOn){hzOn=true;hzSync()}};
+document.addEventListener('pointerdown',hzTouch,true);document.addEventListener('pointermove',hzTouch,{capture:true,passive:true});
+// the rate the page is really getting, shown while this settings tab is open
+let hzRun=false;function hzWatch(){if(hzRun)return;hzRun=true;let last=0,D=[],shown=0;
+  const f=t=>{if(!$('set').classList.contains('on')||cfg.setTab!=='view'){hzRun=false;return}
+    if(last)D.push(t-last);last=t;if(D.length>=60||t-shown>1500&&D.length>=20){const m=D.slice().sort((a,b)=>a-b)[D.length>>1],h=1000/m,n=[30,48,50,60,72,75,90,120,144,165,240].reduce((a,b)=>Math.abs(b-h)<Math.abs(a-h)?b:a);D=[];shown=t;
+      $('hzT').textContent='いまの画面：約'+n+'Hz'+(n<100?'。上がらないときは、端末の「設定 → ディスプレイ → リフレッシュレート」を高いほうにしてね。':'')}
+    requestAnimationFrame(f)};requestAnimationFrame(f)}
 let wl=null;async function wake(){try{if(cfg.wake&&!document.hidden&&navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}else if(!cfg.wake&&wl){const w=wl;wl=null;await w.release()}}catch(e){wl=null}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)wake()});
 /* backup (outside Claude) */
@@ -1452,7 +1680,7 @@ async function getInk(id,N){if(mode==='db'){const sn=await Promise.all(Array.fro
   try{return localStorage.getItem('nb_ink_'+id)||''}catch(e){return''}}
 async function putMeta(id,m){if(mode==='db')await db.doc(NOTES+'/'+id).set(m);else{const a=localAll();a[id]=m;if(!LS.set('nb_notes',a))throw new Error('quota')}}
 function allImgs(m){const out=[...(Array.isArray(m.imgs)?m.imgs:[])];if(Array.isArray(m.pages))for(const p of m.pages){if(p&&Array.isArray(p.imgs))out.push(...p.imgs);if(p&&p.bg)out.push(p.bg)}if(m.src)out.push(m.src);return out}
-async function delNote(m){if(m.src&&m.src.k)idbDel(m.src.k);if(thL[m.id]){delete thL[m.id];LS.set('nb_th',thL)}if(mode==='db'){await db.doc(NOTES+'/'+m.id).delete();for(let k=0;k<(m.inkN||0);k++)await db.doc(INKC+'/'+m.id+'_'+k).delete();
+async function delNote(m){idbDel('ti_'+m.id);if(m.src&&m.src.k)idbDel(m.src.k);if(thL[m.id]){delete thL[m.id];LS.set('nb_th',thL)}if(mode==='db'){await db.doc(NOTES+'/'+m.id).delete();for(let k=0;k<(m.inkN||0);k++)await db.doc(INKC+'/'+m.id+'_'+k).delete();
     if(assets)for(const i of allImgs(m))if(i&&i.a){try{await assets.delete(String(i.a))}catch(e){}}}
   else{const a=localAll();delete a[m.id];LS.set('nb_notes',a);try{localStorage.removeItem('nb_ink_'+m.id)}catch(e){}}}
 async function listNotes(){if(mode==='db'){const sn=await db.collection(NOTES).get();return sn.docs.filter(d=>d.exists!==false).map(d=>Object.assign({},d.data(),{id:d.id})).filter(m=>m.v===1||m.v===2)}
@@ -1497,28 +1725,47 @@ function addCover(th,m){const bg=(m.pages||[]).map(p=>p&&p.bg).find(b=>b&&(b.a||
   const g=new Image();g.className='cov';g.alt='';g.draggable=false;g.decoding='async';g.style.visibility='hidden';
   g.onload=()=>{g.style.visibility='';if(!t)try{thL[m.id]=thumb(g,g.naturalWidth,g.naturalHeight);LS.set('nb_th',thL)}catch(e){}};
   if(t)g.src=t;else{g.loading='lazy';g.dataset.a=bg.a||'';const u=srcOf(bg);if(u)g.src=u}th.append(g)}
+// an untitled note goes by its first line
+const nameOf=m=>m.title||String(m.tx||'').trim().slice(0,24)||'無題のノート';
+/* card pictures: the real first page (paper, text, images) with its handwriting on top. Filled in when a card scrolls into view. */
+const cardIO=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){cardIO.unobserve(e.target);fillCard(e.target)}},{root:$('hin'),rootMargin:'300px'});
+function fillCard(th){const m=th._m,p0=Array.isArray(m.pages)&&m.pages[0]||{html:m.html,imgs:m.imgs},pdf=!!p0.bg;th.style.setProperty('--z',th.clientWidth/PW);
+  const pg=document.createElement('div');pg.className='pg '+(pdf?'pdf':['blank','lined','grid','dot'].includes(m.paper)?m.paper:'lined');
+  const ib=document.createElement('div'),il=document.createElement('div'),tx=document.createElement('div');ib.className=il.className='imgs';tx.className='tx';if(p0.html)setHTML(tx,String(p0.html));
+  for(const im of cleanImgs(p0.imgs)){const d=document.createElement('div');d.className='im';d.style.cssText='left:'+im.x+'px;top:'+im.y+'px;width:'+im.w+'px';if(im.k==='t'){d.classList.add('tb');d.style.fontSize=im.fs+'px';d.style.color=im.c;d.textContent=im.text;il.append(d);continue}
+    const g=new Image();g.alt='';g.dataset.a=im.a||'';const u=srcOf(im);if(u)g.src=u;d.append(g);(im.z==='f'?il:ib).append(d)}
+  pg.append(ib,tx,il);th.append(pg);if(pdf)addCover(th,m);
+  if(m.inkN||paneOf(m.id))inkPic(m).then(u=>{if(!u||!th.isConnected)return;const g=new Image();g.className='ik';g.alt='';g.src=u;th.append(g)}).catch(e=>console.error(e))}
+const inkU=new Map(); // note id -> {u: when the note was saved, url}
+async function inkPic(m){const c=inkU.get(m.id);if(c&&c.u===m.upd)return c.url;const P=paneOf(m.id);let ink=null;
+  if(P&&P.note.pages[0])ink=P.note.pages[0].ink;else{const k=await idbGet('ti_'+m.id);if(k&&k.u===m.upd)return keepInk(m,k.b,true);
+    const id0=Array.isArray(m.pages)&&m.pages[0]&&m.pages[0].id;ink=dec(await getInk(m.id,m.inkN||0)).filter(x=>!id0||x.g===id0||!x.g)}
+  if(!ink.length)return'';const cv=document.createElement('canvas');cv.width=912;cv.height=Math.round(912*PH/PW);const x=cv.getContext('2d');x.scale(912/PW,912/PW);for(const st of ink)if(st.bb[1]<PH)paint(x,st);
+  const b=await new Promise(r=>cv.toBlob(r,'image/webp',.8));return b?keepInk(m,b):''}
+function keepInk(m,b,had){const o=inkU.get(m.id);if(o)URL.revokeObjectURL(o.url);const url=URL.createObjectURL(b);inkU.set(m.id,{u:m.upd,url});if(!had)idbPut('ti_'+m.id,{u:m.upd,b});return url}
+addEventListener('resize',()=>{if(isHome())for(const t of document.querySelectorAll('#nl .th'))t.style.setProperty('--z',t.clientWidth/PW)});
 function setHomeTab(k){if(cfg.homeTab!==k){cfg.homeTab=k;saveCfg()}}
-function renderList(){const q=$('q').value.trim().toLowerCase(),box=$('nl');box.textContent='';const TR=showTrash,K=cfg.homeTab==='pdf'?'pdf':'note';
+function renderList(){if(!isHome())return;const q=$('q').value.trim().toLowerCase(),box=$('nl');box.textContent='';const TR=showTrash,K=cfg.homeTab==='pdf'?'pdf':'note';
   const hit=m=>!q||((m.title||'')+' '+(m.tx||'')).toLowerCase().includes(q);
-  {const tb=$('trb');tb.hidden=!trash.length&&!TR;tb.textContent=TR?'← 戻る':'ゴミ箱（'+trash.length+'）';$('hlh').querySelector('h2').hidden=!TR;
-    const h=$('home');h.dataset.k=K;h.classList.toggle('tr',TR);$('q').placeholder=TR?'ゴミ箱の中を検索':K==='pdf'?'PDFを検索':'タイトルや本文で検索';
+  {const tb=$('trb');tb.hidden=!trash.length&&!TR;tb.textContent=TR?'戻る':'ゴミ箱 '+trash.length;$('trh').hidden=!TR;
+    const h=$('home');h.dataset.k=K;h.classList.toggle('tr',TR);$('q').placeholder='検索';
     for(const b of [$('htn'),$('htp')]){const on=b.dataset.k===K;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;const c=notes.filter(m=>(isPdf(m)?'pdf':'note')===b.dataset.k&&hit(m)).length;b.lastElementChild.textContent=q?c+'件':c||''}}
   const list=TR?trash:cfg.sort==='title'?[...notes].sort((a,b)=>(a.title||'無題').localeCompare(b.title||'無題','ja')):notes;
-  for(const m of list){if(!hit(m)||(!TR&&(isPdf(m)?'pdf':'note')!==K))continue;
-    const c=document.createElement('div');c.className='card';const b=document.createElement('button');b.className='op';b.type='button';
-    const pdf=isPdf(m),paper=pdf?'blank':m.inf?'grid':['blank','lined','grid','dot'].includes(m.paper)?m.paper:'lined';
-    const th=document.createElement('div');th.className='th '+paper;const tp=document.createElement('p');tp.textContent=String(m.tx||'').slice(0,400);th.append(tp);if(pdf)addCover(th,m);
-    const tg=TR?'あと'+Math.max(1,Math.ceil(((m.del||0)+TRASH_MS-Date.now())/864e5))+'日で完全に削除'+(pdf?'・PDF':''):m.inf?'無限キャンバス':'';if(tg){const t=document.createElement('span');t.className='tag';t.textContent=tg;th.append(t)}
-    const cm=document.createElement('div');cm.className='cm';const t=document.createElement('strong');t.textContent=m.title||'無題のノート';
-    const sm=document.createElement('small');const np=Array.isArray(m.pages)?m.pages.length:1;sm.textContent=TR?fmt(m.del)+'に削除・タップで戻す':fmt(m.upd)+(m.inf?'':'・'+np+'ページ');cm.append(t,sm);
-    b.append(th,cm);b.onclick=TR?()=>ask('「'+(m.title||'無題のノート')+'」を元に戻す？',()=>restoreNote(m),{yes:'元に戻す',safe:true}):async()=>{await openNote(m.id);closeDr()};
-    const del=document.createElement('button');del.className='b del';del.type='button';del.innerHTML=ICON.trash;del.setAttribute('aria-label','「'+(m.title||'無題のノート')+'」を'+(TR?'完全に削除':'ゴミ箱に移す'));del.onclick=()=>TR?askPurge(m):askDel(m);
-    c.append(b,del);box.append(c)}
-  if(!box.children.length){const e=document.createElement('div');e.className='empty';e.textContent=TR?(trash.length?'見つからなかった':'ゴミ箱は空だよ'):q?'見つからなかった':K==='pdf'?'まだPDFはないよ。上の「PDFを読み込む」から入れよう':'まだノートはないよ。上の「＋ ノート」から始めよう';box.append(e)}}
+  cardIO.disconnect();const shown=list.filter(m=>hit(m)&&(TR||(isPdf(m)?'pdf':'note')===K)),hero=!TR&&!q&&cfg.sort!=='title'&&shown.length>1;
+  shown.forEach((m,i)=>{const big=hero&&i===0;
+    const c=document.createElement('div');c.className=big?'card hero':'card';const b=document.createElement('button');b.className='op';b.type='button';const pdf=isPdf(m);
+    const th=document.createElement('div');th.className='th';th._m=m;cardIO.observe(th);
+    const tg=TR?'あと'+Math.max(1,Math.ceil(((m.del||0)+TRASH_MS-Date.now())/864e5))+'日で完全に削除'+(pdf?'・PDF':''):m.inf?'無限キャンバス':'';
+    const cm=document.createElement('div');cm.className='cm';const t=document.createElement('strong');t.textContent=nameOf(m);
+    const sm=document.createElement('small');const np=Array.isArray(m.pages)?m.pages.length:1;sm.textContent=tg&&TR?tg:(big?'続きから　':'')+fmt(m.upd)+(m.inf?'　無限':'　'+np+'ページ');cm.append(t,sm);
+    b.append(th,cm);b.onclick=TR?()=>ask('「'+nameOf(m)+'」を元に戻す？',()=>restoreNote(m),{yes:'元に戻す',safe:true}):async()=>{await openNote(m.id);closeDr()};
+    const del=document.createElement('button');del.className='b del';del.type='button';del.innerHTML=ICON.trash;del.setAttribute('aria-label','「'+nameOf(m)+'」を'+(TR?'完全に削除':'ゴミ箱に移す'));del.onclick=()=>TR?askPurge(m):askDel(m);
+    c.append(b,del);box.append(c)});
+  if(!box.children.length){const e=document.createElement('div');e.className='empty';e.textContent=TR?(trash.length?'見つからなかった':'ゴミ箱は空だよ'):q?'見つからなかった':K==='pdf'?'まだPDFはないよ。下の「PDF」から読み込もう':'まだノートはないよ。下の「＋ ノート」から始めよう';box.append(e)}}
 const HIST=!window.claude;const isHome=()=>document.body.classList.contains('home');
-function goHome(){if(isHome())return;showTrash=false;PA.savePos();flush();if(ed.sel)ed.clearSel();closeSet();const ae=document.activeElement;if(ae&&ae.blur)ae.blur();renderList();document.body.classList.add('home')}
+function goHome(){if(isHome())return;showTrash=false;PA.savePos();flush();if(ed.sel)ed.clearSel();closeSet();const ae=document.activeElement;if(ae&&ae.blur)ae.blur();closeTm();closeMp();document.body.classList.add('home');renderList()}
 function openDr(){goHome()}
-function closeDr(){if(!isHome())return;closeSet();document.body.classList.remove('home');if(HIST)try{history.pushState({ed:1},'')}catch(e){}}
+function closeDr(){if(!isHome())return;closeSet();document.body.classList.remove('home');placeTray();if(HIST)try{history.pushState({ed:1},'')}catch(e){}}
 $('menu').onclick=()=>{if(HIST&&history.state&&history.state.ed)history.back();else goHome()};
 addEventListener('popstate',()=>{if(!isHome())goHome()});
 $('q').oninput=renderList;
@@ -1651,7 +1898,7 @@ async function initStore(hot){
   renderList();renderTabs();
   if(pristine&&!notes.length)status(mode==='db'?'同期オン':'この端末に保存');
   await takeShared()}
-function start(hot){cfg.split=false;applyLook();wake();if(!window.claude)$('tabData').hidden=false;if(!(hot&&hot.id))document.body.classList.add('home');syncBtns();setTool('cal');newNote(false,true);ed.resize();requestAnimationFrame(placeMini);
+function start(hot){cfg.split=false;applyLook();wake();hzSync();if(!window.claude)$('tabData').hidden=false;if(!(hot&&hot.id))document.body.classList.add('home');syncBtns();setTool('cal');newNote(false,true);ed.resize();requestAnimationFrame(placeMini);
   window.claude?.hot?.snapshot?.(()=>({id:ed.note&&ed.note.saved?ed.note.id:null}));
   initStore(hot||{})}
 if(location.hostname==='localhost')window.__d={get ed(){return ed},PA,PB,cfg,get notes(){return notes},get tabs(){return tabs},dirty};
