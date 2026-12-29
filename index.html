@@ -200,7 +200,8 @@ body.tbb #stage{order:2}body.tbb #tb{order:3;border-bottom:0;border-top:1px soli
 body.glass.tbb #tb{border-top:1px solid var(--gb);margin-top:6px;margin-bottom:8px}
 .addpg{grid-column:1/-1;height:52px;border:2px dashed #4a525e;border-radius:12px;background:transparent;color:var(--mut)}
 .addpg:hover{border-color:var(--acc);color:var(--ink)}
-.ink,.live,.tip{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.ink,.live,.tip,.paper{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.pg.cvp{background:none!important}.view.haspp .sc{background:none!important}body.tray .view.haspp{background:#e3e7ed}
 .selui{position:absolute;inset:0;pointer-events:none;display:none;z-index:4}
 .selui.on{display:block}
 .sbox{position:absolute;border:1.5px dashed var(--blue);background:#33679f10;pointer-events:auto;touch-action:none;cursor:move}
@@ -485,7 +486,7 @@ body.home #home{display:flex}
     <h3>リセット</h3>
     <p class="note">設定だけを最初の状態に戻す。ノートは消えないよ。</p>
     <div class="prow"><button id="cfgReset">設定を最初に戻す</button></div>
-    <p class="note" style="margin-top:16px">手書きノート 2026.12.26-3</p>
+    <p class="note" style="margin-top:16px">手書きノート 2026.12.29-2</p>
   </section>
   <section data-t="data">
   <div id="syncSec" hidden>
@@ -982,7 +983,7 @@ function setHTML(el,h){if(window.DOMPurify){el.innerHTML=DOMPurify.sanitize(h,{A
   else el.textContent=new DOMParser().parseFromString(h,'text/html').body.textContent||''}
 
 /* ---------- stroke geometry ---------- */
-function mk(t,c,w,pr,pts,g,a){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<pts.length;i+=3){const x=pts[i],y=pts[i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return{id:sid++,t,c,w,pr,pts,g,a:a||0,bb:[x0-w,y0-w,x1+w,y1+w],G:null}}
+function mk(t,c,w,pr,pts,g,a){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<pts.length;i+=3){const x=pts[i],y=pts[i+1];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}return{id:sid++,t,c,w,pr,pts:pts instanceof Float32Array?pts:Float32Array.from(pts),g,a:a||0,bb:[x0-w,y0-w,x1+w,y1+w],G:null}}
 function penPath(a,w,pr){const P=new Path2D(),n=a.length/3;
   const R=new Float32Array(n);for(let i=0;i<n;i++)R[i]=w/2*(pr?clamp(.3+1.1*a[i*3+2],.35,1.35):1);
   if(n>4){const T=R.slice();for(let i=2;i<n-2;i++)R[i]=(T[i-2]+2*T[i-1]+3*T[i]+2*T[i+1]+T[i+2])/9}
@@ -1013,18 +1014,19 @@ function calPath(a,w,pr,ang){const F=new Path2D(),n=a.length/3,ux=Math.cos(ang),
   if(n===1){const h=H(0);F.moveTo(a[0]+ux*h+uy*.4,a[1]+uy*h-ux*.4);F.lineTo(a[0]-ux*h+uy*.4,a[1]-uy*h-ux*.4);F.lineTo(a[0]-ux*h-uy*.4,a[1]-uy*h+ux*.4);F.lineTo(a[0]+ux*h-uy*.4,a[1]+uy*h+ux*.4);F.closePath()}
   return{f:F,s:linePath(a),lw:Math.max(.45,w*.1),cap:'butt'}}
 function geom(t,a,w,pr,ang){if(t==='m')return{s:linePath(a),lw:w};if(t==='c')return calPath(a,w,pr,ang);return{f:penPath(a,w,pr)}}
-function paint(c,st,G){G=G||st.G||(st.G=geom(st.t,st.pts,st.w,st.pr,st.a));
+function paint(c,st,G){G=G||st.G||geom(st.t,st.pts,st.w,st.pr,st.a);
   if(st.t==='m'){c.save();c.globalAlpha=.42;c.globalCompositeOperation='multiply';c.strokeStyle=st.c;c.lineWidth=G.lw;c.lineCap='round';c.lineJoin='round';c.stroke(G.s);c.restore();return}
   c.fillStyle=st.c;if(G.f)c.fill(G.f);if(G.s){c.strokeStyle=st.c;c.lineWidth=G.lw;c.lineCap=G.cap||'round';c.lineJoin='round';c.stroke(G.s)}}
 function segD(px,py,ax,ay,bx,by){const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy;let t=l?((px-ax)*dx+(py-ay)*dy)/l:0;t=clamp(t,0,1);return Math.hypot(px-ax-t*dx,py-ay-t*dy)}
 function hit(st,x,y,r){const b=st.bb;if(x<b[0]-r||x>b[2]+r||y<b[1]-r||y>b[3]+r)return false;const a=st.pts,n=a.length/3,rr=r+st.w/2;
   if(n===1)return Math.hypot(a[0]-x,a[1]-y)<rr;for(let i=0;i<n-1;i++)if(segD(x,y,a[i*3],a[i*3+1],a[i*3+3],a[i*3+4])<rr)return true;return false}
-function shiftStroke(st,dy){for(let i=1;i<st.pts.length;i+=3)st.pts[i]+=dy;st.bb[1]+=dy;st.bb[3]+=dy;st.G=null}
+function shiftStroke(st,dy){for(let i=1;i<st.pts.length;i+=3)st.pts[i]+=dy;st.bb[1]+=dy;st.bb[3]+=dy;st.G=null;st.E=null}
 function xfStroke(st,ax,ay,k,dx,dy,col){const p=st.pts.slice();for(let i=0;i<p.length;i+=3){p[i]=Math.round((ax+(p[i]-ax)*k+dx)*10)/10;p[i+1]=Math.round((ay+(p[i+1]-ay)*k+dy)*10)/10}
   return mk(st.t,col||st.c,Math.round(st.w*k*100)/100,st.pr,p,st.g,st.a)}
-function enc(list){return list.map(st=>{let px=0,py=0,pp=0;const a=[];const p=st.pts;
+// a stroke never changes once written, so its text form is made once and reused by every later save
+function enc(list){return list.map(st=>{if(st.E&&st.Eg===st.g)return st.E;let px=0,py=0,pp=0;const a=[];const p=st.pts;
   for(let i=0;i<p.length;i+=3){const X=Math.round(p[i]*10),Y=Math.round(p[i+1]*10),Q=Math.round(p[i+2]*100);a.push((X-px).toString(36),(Y-py).toString(36),(Q-pp).toString(36));px=X;py=Y;pp=Q}
-  return st.t+st.c.slice(1)+'|'+st.w+'|'+a.join(',')+'|'+(st.pr?1:0)+'|'+(st.g||'')+'|'+Math.round((st.a||0)*180/Math.PI)}).join(';')}
+  st.Eg=st.g;return st.E=st.t+st.c.slice(1)+'|'+st.w+'|'+a.join(',')+'|'+(st.pr?1:0)+'|'+(st.g||'')+'|'+Math.round((st.a||0)*180/Math.PI)}).join(';')}
 function dec(str){const out=[];if(!str)return out;
   for(const sx of str.split(';')){if(!sx)continue;const f=sx.split('|');const t=f[0][0],c='#'+f[0].slice(1,7),w=+f[1];
     if(!'pmc'.includes(t)||!t||!/^#[0-9a-f]{6}$/i.test(c)||!(w>0&&w<200))continue;
@@ -1102,6 +1104,26 @@ document.addEventListener('keydown',e=>{
 document.addEventListener('keyup',e=>{keysHeld.delete('key:'+(e.code||e.key))});
 addEventListener('blur',()=>keysHeld.clear());
 
+/* ---------- ink tiles ----------
+   Finished ink is kept as pictures of TS x TS screen pixels, so scrolling and zooming only move pictures around instead of
+   drawing every stroke again. New tiles are drawn a few per frame; until one is ready the small overview picture stands in. */
+const TS=512,tkey=(i,j)=>j*4096+i;let tPool=[];
+function tileCv(){const c=tPool.pop();if(c){const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,TS,TS);return c}const n=document.createElement('canvas');n.width=n.height=TS;return n}
+function tileFree(t){if(!t.cv)return;if(tPool.length<8)tPool.push(t.cv);else t.cv.width=t.cv.height=0;t.cv=null}
+// drop points that make no visible difference at k screen pixels per page unit
+function thin(a,eps){const n=a.length/3;if(n<4)return a;const keep=new Uint8Array(n);keep[0]=keep[n-1]=1;const S=[0,n-1];let m=2;
+  while(S.length){const j=S.pop(),i=S.pop();let md=0,mi=0;const ax=a[i*3],ay=a[i*3+1],bx=a[j*3],by=a[j*3+1];for(let q=i+1;q<j;q++){const d=segD(a[q*3],a[q*3+1],ax,ay,bx,by);if(d>md){md=d;mi=q}}
+    if(md>eps){keep[mi]=1;m++;S.push(i,mi,mi,j)}}
+  const o=new Float32Array(m*3);let k=0;for(let i=0;i<n;i++)if(keep[i]){o[k++]=a[i*3];o[k++]=a[i*3+1];o[k++]=a[i*3+2]}return o}
+function polyPath(a){const P=new Path2D();P.moveTo(a[0],a[1]);for(let i=3;i<a.length;i+=3)P.lineTo(a[i],a[i+1]);return P}
+function paintK(c,st,k){const a=st.pts;if(k>=1||a.length<12||st.t==='p'&&k>=.7){paint(c,st,geom(st.t,a,st.w,st.pr,st.a));return a.length/3}
+  const b=thin(a,.18/k);
+  if(st.t==='c'){const G=calPath(b,st.w,st.pr,st.a);G.s=polyPath(b);paint(c,st,G)}
+  else if(st.t==='m')paint(c,st,{s:polyPath(b),lw:st.w});
+  else{let w=1;if(st.pr){w=0;for(let i=2;i<a.length;i+=3)w+=clamp(.3+1.1*a[i],.35,1.35);w/=a.length/3}paint(c,Object.assign({},st,{G:null}),{s:polyPath(b),lw:st.w*w})}
+  return b.length/3+2}
+const meets=(b,x0,y0,x1,y1)=>!(b[2]<x0||b[0]>x1||b[3]<y0||b[1]>y1);
+
 /* ---------- pane ---------- */
 class Pane{
   constructor(el,edit){
@@ -1109,17 +1131,20 @@ class Pane{
     this.s=1;this.fit=true;this.note=null;this.cur=null;this.touches=new Map();this.pan=null;this.pinch=null;this.mom=0;this.er=null;this.tipR=null;this.curPg=null;this.rq=0;this.sel=null;this.laserF=0;
     this.ic=el.querySelector('.ink').getContext('2d');
     if(edit){this.lc=this.cx(el.querySelector('.live'));this.tc=this.cx(el.querySelector('.tip'));this.selui=el.querySelector('.selui');this.sbox=el.querySelector('.sbox');this.smenu=el.querySelector('.smenu');this.initSel()}
-    const sc=this.sc;
-    sc.addEventListener('scroll',()=>{this.render();clearTimeout(this.posT);this.posT=setTimeout(()=>this.savePos(),300)},{passive:true});
+    const sc=this.sc;this.T=this.N=null;this.pc=new Map();this.fr=0;this.bud=14000;this.pp=null;
+    this.ic.canvas.addEventListener('contextrestored',()=>{this.dropInk();tPool=[];this.render()});
+    sc.addEventListener('scroll',()=>{const h=this.still;if(h&&now()<h.u&&!this.mom&&!this.liveT().some(t=>t.on)&&!this.pinch&&(sc.scrollLeft!==h.l||sc.scrollTop!==h.t)){sc.scrollLeft=h.l;sc.scrollTop=h.t}
+      if(sc.scrollLeft!==this.rx||sc.scrollTop!==this.ry)this.render();clearTimeout(this.posT);this.posT=setTimeout(()=>this.savePos(),300)},{passive:true});
     sc.addEventListener('pointerdown',e=>this.down(e),{capture:true});
     sc.addEventListener('pointermove',e=>{const c=this.cur;if(c&&c.pid===e.pointerId&&e.getPredictedEvents){const pe=e.getPredictedEvents();if(pe.length)c.pe=pe}if(this.state(e))return;if(!RAW)this.track(e)});
     if(RAW)sc.addEventListener('pointerrawupdate',e=>this.track(e));
     if(edit)sc.addEventListener('touchstart',e=>{for(const t of e.changedTouches)if(isPalm(t.clientX,t.clientY,(t.radiusX||0)*2,(t.radiusY||0)*2)){e.preventDefault();return}},{passive:false});
     sc.addEventListener('pointerup',e=>this.up(e));sc.addEventListener('pointercancel',e=>this.up(e));
     sc.addEventListener('pointerleave',e=>{if(e.pointerType==='pen'&&!this.cur&&this.edit){this.hv=null;this.tipClear()}});
-    sc.addEventListener('contextmenu',e=>{if(now()-penAt<1500||this.cur||this.lpd||now()-(this.lpAt||0)<800)e.preventDefault()});
-    sc.addEventListener('selectstart',e=>{if(this.lpd)e.preventDefault()});
-    sc.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();if(cfg.zLock&&!this.isMap)return;this.fit=false;this.setZoom(this.s*Math.exp(-e.deltaY*.002),e.clientX,e.clientY)},{passive:false});
+    sc.addEventListener('contextmenu',e=>{if(now()-penAt<1500||this.cur||this.lpd||now()-(this.lpAt||0)<800)e.preventDefault();else if(this.blankHold()){e.preventDefault();this.holdStill()}});
+    sc.addEventListener('selectstart',e=>{if(this.lpd)e.preventDefault();else if(this.blankHold()){e.preventDefault();this.holdStill()}});
+    sc.addEventListener('focusin',e=>{if(e.target.classList.contains('tx')&&(this.lpd||this.blankHold())){e.stopPropagation();e.target.blur();this.holdStill()}});
+    sc.addEventListener('wheel',e=>{if(!e.ctrlKey)return;e.preventDefault();if(cfg.zLock&&!this.isMap)return;this.fit=false;this.zoomSoon((this.zq&&this.zq.s||this.s)*Math.exp(-e.deltaY*.002),e.clientX,e.clientY,0,0)},{passive:false});
     new ResizeObserver(()=>this.resize()).observe(this.view);
     el.addEventListener('pointerdown',()=>activate(this),{capture:true});el.addEventListener('focusin',()=>activate(this));
     const pc=el.querySelector('.pcl');if(pc)pc.onclick=()=>closeSide(this);
@@ -1129,26 +1154,107 @@ class Pane{
   px(){return padX()}py(){return padY()}
   cols(){return viewOf(this.note)==='spread'?2:1}
   fitS(){const c=this.cols();if(TR())return clamp(this.sc.clientWidth/(PW*c+24*(c-1)),.15,cfg.full===false?1.4:4);return clamp((this.sc.clientWidth-PAD*2-24*(c-1)*.8)/(PW*c+24*(c-1)*.2),.15,1.4)}
-  layout(){const s=this.s,c=this.cols();this.pw.style.gridTemplateColumns=`repeat(${c},max-content)`;this.pw.style.gap=24*s+'px';this.pw.style.setProperty('--s',s);
+  layout(){const s=this.s,c=this.cols();this.pw.style.gridTemplateColumns=`repeat(${c},max-content)`;this.pw.style.gap=24*s+'px';if(this.isMap)this.pw.style.setProperty('--s',s);
     if(this.note)for(const pg of this.note.pages){pg.slot.style.width=(pg.W||PW)*s+'px';pg.slot.style.height=(pg.H||PH)*s+'px';pg.el.style.transform=`scale(${s})`}
     if(this===ed)$('zl').textContent=Math.round(s*100)+'%';this.req()}
-  resize(){if(!this.view.offsetWidth)return;const r=this.view.getBoundingClientRect();this.er=r;
-    const cs=[this.ic.canvas];if(this.edit&&!this.cur)cs.push(this.lc.canvas,this.tc.canvas);
-    for(const c of cs){c.width=Math.round(r.width*dpr);c.height=Math.round(r.height*dpr)}
+  // a pane that is not on screen gives its picture memory back
+  sleep(){if(this.cur)return;this.dropInk();for(const c of this.cvs())if(c.width)c.width=c.height=0}
+  cvs(){const l=[this.ic.canvas];if(this.pp)l.push(this.pp.canvas);if(this.edit&&!this.cur)l.push(this.lc.canvas,this.tc.canvas);return l}
+  resize(){if(!this.view.offsetWidth){this.sleep();return}const r=this.view.getBoundingClientRect();this.er=r;
+    const cw=Math.round(r.width*dpr),ch=Math.round(r.height*dpr);for(const c of this.cvs()){c.width=cw;c.height=ch}
     if(this.fit&&this.note)this.s=this.fitS();if(this.note){this.layout();if(this.want)this.applyPos()}this.render()}
   req(){if(!this.rq)this.rq=requestAnimationFrame(()=>{this.rq=0;this.render()})}
   render(){if(this.rq){cancelAnimationFrame(this.rq);this.rq=0}
-    const c=this.ic,cv=c.canvas;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);if(!this.note)return;this.sharpSoon();
-    const er=this.view.getBoundingClientRect(),s=this.s,sel=this.sel;this.er=er;
-    for(const pg of this.note.pages){const r=pg.slot.getBoundingClientRect();
+    const c=this.ic,cv=c.canvas,s=this.s,sel=this.sel;this.rx=this.sc.scrollLeft;this.ry=this.sc.scrollTop;
+    c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,cv.width,cv.height);if(!this.note)return;this.sharpSoon();
+    const er=this.view.getBoundingClientRect(),t=now();this.er=er;this.fr++;
+    // how much to draw per frame follows how fast this device got through the last one
+    if(this.more){const d=t-this.lastR;if(d>30)this.bud=Math.max(3000,this.bud*.6);else if(d<19)this.bud=Math.min(80000,this.bud*1.25)}this.lastR=t;
+    const vis=[];for(const pg of this.note.pages){const r=pg.slot.getBoundingClientRect();
       if(sel&&sel.pg===pg)this.placeSel(r,er);
-      if(!pg.ink.length)continue;
       if(r.bottom<er.top||r.top>er.bottom||r.right<er.left||r.left>er.right)continue;
-      c.save();c.setTransform(dpr*s,0,0,dpr*s,dpr*(r.left-er.left),dpr*(r.top-er.top));c.beginPath();c.rect(0,0,pg.W||PW,pg.H||PH);c.clip();
-      const x0=(er.left-r.left)/s,x1=(er.right-r.left)/s,y0=(er.top-r.top)/s,y1=(er.bottom-r.top)/s;const xf=sel&&sel.pg===pg&&sel.xf;
-      for(const st of pg.ink){if(xf&&sel.ids.has(st.id)){c.save();c.translate(xf.ax+xf.dx,xf.ay+xf.dy);c.scale(xf.k,xf.k);c.translate(-xf.ax,-xf.ay);paint(c,st);c.restore();continue}
-        const b=st.bb;if(b[3]<y0||b[1]>y1||b[2]<x0||b[0]>x1)continue;paint(c,st)}
-      c.restore()}}
+      const v={pg,ox:Math.round(dpr*(r.left-er.left)),oy:Math.round(dpr*(r.top-er.top)),q:null};
+      if(pg===this.note.pages[0]&&this.pp)this.drawPaper(v);
+      if(pg.ink.length||this.pc.has(pg)){v.q=this.syncInk(pg);vis.push(v)}}
+    if(!er.width||!vis.length){this.more=false;return}
+    // pick the picture set: T is on screen, N is the next one being prepared for a new zoom
+    if(s!==this.zs){this.zs=s;this.zAt=t;clearTimeout(this.zT);this.zT=setTimeout(()=>this.req(),150)}
+    const moving=t-(this.zAt||0)<140,mk0=()=>({s,K:s*dpr,pages:new Map()});let first=false;
+    if(!this.T){this.T=mk0();first=true}
+    if(this.T.s===s){if(this.N)this.freeSet(this.N);this.N=null}
+    else{const f=s/this.T.s,g=this.N?s/this.N.s:0;
+      if(!moving?g!==1:(f<.5||f>2.5)&&(g<.6||g>1.7)){if(this.N)this.freeSet(this.N);this.N=mk0()}}
+    let bud=first?150000:this.bud,more=false;const busy=this.cur&&this.cur.k!=='e';
+    const fill=set=>{const L=[];for(const v of vis){if(set===this.T&&moving&&!first&&v.q.ov&&v.q.ov.ok)continue;const R=this.cells(v,set),m=this.tilesOf(set,v.pg),mi=(R[0]+R[2])/2,mj=(R[1]+R[3])/2;
+        for(let j=R[1];j<=R[3];j++)for(let i=R[0];i<=R[2];i++)if(!m.has(tkey(i,j)))L.push([Math.hypot(i-mi,j-mj),v,i,j,m])}
+      L.sort((a,b)=>a[0]-b[0]);let k=0;if(!busy)for(;k<L.length&&bud>0;k++){const [,v,i,j,m]=L[k],x=this.mkTile(v.q.seen,set.K,i,j);m.set(tkey(i,j),x);bud-=x.n+20}
+      return k===L.length};
+    if(this.N){if(fill(this.N)){this.freeSet(this.T);this.T=this.N;this.N=null}else more=true}
+    else if(!fill(this.T))more=true;
+    if(this.N&&!more)more=true;
+    const f=s/this.T.s;
+    for(const v of vis){const pg=v.pg;c.save();c.setTransform(1,0,0,1,0,0);c.beginPath();c.rect(v.ox,v.oy,Math.round((pg.W||PW)*s*dpr),Math.round((pg.H||PH)*s*dpr));c.clip();
+      if(f<.22&&v.q.ov&&v.q.ov.ok)this.drawOv(c,v,null);else this.drawSet(c,v,this.T);
+      const xf=sel&&sel.pg===pg&&sel.xf;if(xf){c.setTransform(dpr*s,0,0,dpr*s,v.ox,v.oy);c.translate(xf.ax+xf.dx,xf.ay+xf.dy);c.scale(xf.k,xf.k);c.translate(-xf.ax,-xf.ay);for(const st of pg.ink)if(sel.ids.has(st.id))paint(c,st,st.G||(st.G=geom(st.t,st.pts,st.w,st.pr,st.a)))}
+      c.restore()}
+    // spare time: the overview of an infinite page, then tidy up
+    if(!more&&!busy&&this.note.inf&&!moving)for(const v of vis)if(this.growOv(v,bud))more=true;
+    this.trim();this.more=more&&!busy;if(more){if(busy){clearTimeout(this.zT);this.zT=setTimeout(()=>this.req(),200)}else this.req()}}
+  tilesOf(set,pg){let m=set.pages.get(pg);if(!m)set.pages.set(pg,m=new Map());return m}
+  freeSet(set){if(set)for(const m of set.pages.values())for(const t of m.values())tileFree(t)}
+  dropInk(){this.freeSet(this.T);this.freeSet(this.N);this.T=this.N=null;for(const q of this.pc.values())if(q.ov)q.ov.cv.width=q.ov.cv.height=0;this.pc.clear();this.more=false}
+  // tile range of a set that is on screen: [i0,j0,i1,j1]
+  cells(v,set){const u=TS*this.s/set.s,cv=this.ic.canvas,W=(v.pg.W||PW)*this.s*dpr,H=(v.pg.H||PH)*this.s*dpr;
+    return[Math.floor(Math.max(0,-v.ox)/u),Math.floor(Math.max(0,-v.oy)/u),Math.ceil(Math.min(cv.width-v.ox,W)/u)-1,Math.ceil(Math.min(cv.height-v.oy,H)/u)-1]}
+  mkTile(list,K,i,j){const u=TS/K,p=2/K,x0=i*u-p,y0=j*u-p,x1=x0+u+p*2,y1=y0+u+p*2,t={cv:null,i,j,u:this.fr,n:0};let c=null;
+    for(const st of list)if(meets(st.bb,x0,y0,x1,y1)){if(!c){t.cv=tileCv();c=t.cv.getContext('2d');c.setTransform(K,0,0,K,-i*TS,-j*TS)}t.n+=paintK(c,st,K)}
+    return t}
+  drawSet(c,v,set){const m=this.tilesOf(set,v.pg),u=TS*this.s/set.s,[i0,j0,i1,j1]=this.cells(v,set),X=i=>Math.round(v.ox+i*u),Y=j=>Math.round(v.oy+j*u);
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const t=m.get(tkey(i,j));if(t){t.u=this.fr;if(t.cv){const x=X(i),y=Y(j);if(u===TS)c.drawImage(t.cv,x,y);else c.drawImage(t.cv,x,y,X(i+1)-x,Y(j+1)-y)}}
+      else if(v.q.ov&&v.q.ov.ok)this.drawOv(c,v,[X(i),Y(j),X(i+1),Y(j+1)])}}
+  // the overview picture, whole or only the part that covers box (screen pixels)
+  drawOv(c,v,box){const o=v.q.ov,k=this.s*dpr,ax=v.ox+o.x*k,ay=v.oy+o.y*k,w=o.w*k,h=o.h*k;if(!box){c.drawImage(o.cv,ax,ay,w,h);return}
+    const x0=Math.max(box[0],ax),y0=Math.max(box[1],ay),x1=Math.min(box[2],ax+w),y1=Math.min(box[3],ay+h);if(x1-x0<.5||y1-y0<.5)return;
+    const q=o.k/k;c.drawImage(o.cv,(x0-ax)*q,(y0-ay)*q,(x1-x0)*q,(y1-y0)*q,x0,y0,x1-x0,y1-y0)}
+  growOv(v,bud){const q=v.q,pg=v.pg,L=q.seen;let o=q.ov;
+    if(!o){let n=0,x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const st of L){n+=st.pts.length;const b=st.bb;x0=Math.min(x0,b[0]);y0=Math.min(y0,b[1]);x1=Math.max(x1,b[2]);y1=Math.max(y1,b[3])}
+      if(n<12000)return false;x0=Math.max(0,x0-300);y0=Math.max(0,y0-300);x1=Math.min(pg.W,x1+300);y1=Math.min(pg.H,y1+300);const w=x1-x0,h=y1-y0;if(w<=0||h<=0)return false;
+      const k=Math.min(1,1800/Math.max(w,h)),cv=document.createElement('canvas');cv.width=Math.ceil(w*k);cv.height=Math.ceil(h*k);o=q.ov={cv,k,x:x0,y:y0,w:cv.width/k,h:cv.height/k,i:0,ok:false}}
+    if(o.ok)return false;const c=o.cv.getContext('2d');c.setTransform(o.k,0,0,o.k,-o.x*o.k,-o.y*o.k);
+    while(o.i<L.length&&bud>0)bud-=paintK(c,L[o.i++],o.k);if(o.i<L.length)return true;o.ok=true;return false}
+  // bring the pictures of a page up to date with its strokes: added ones are drawn on top, around removed ones only that spot is redrawn
+  syncInk(pg){const sel=this.sel,hid=sel&&sel.pg===pg&&sel.xf?sel.ids:null,L=hid?pg.ink.filter(st=>!hid.has(st.id)):pg.ink;let q=this.pc.get(pg);
+    if(!q){this.pc.set(pg,q={seen:L.slice(),ov:null});return q}
+    const S=q.seen;let i=0;while(i<S.length&&i<L.length&&S[i]===L[i])i++;if(i===S.length&&i===L.length)return q;
+    q.seen=L.slice();const sets=[this.T,this.N].filter(x=>x&&x.pages.has(pg)),o=q.ov;
+    if(i===S.length){for(let k=i;k<L.length;k++){const st=L[k],b=st.bb;
+        for(const set of sets){const K=set.K,p=2/K;for(const t of set.pages.get(pg).values())if(meets(b,t.i*TS/K-p,t.j*TS/K-p,(t.i+1)*TS/K+p,(t.j+1)*TS/K+p)){if(!t.cv)t.cv=tileCv();const c=t.cv.getContext('2d');c.setTransform(K,0,0,K,-t.i*TS,-t.j*TS);paintK(c,st,K)}}
+        if(o&&(b[0]<o.x&&o.x>0||b[1]<o.y&&o.y>0||b[2]>o.x+o.w&&o.x+o.w<pg.W-1||b[3]>o.y+o.h&&o.y+o.h<pg.H-1)){o.cv.width=o.cv.height=0;q.ov=null}
+        else if(o&&o.ok&&q.ov){const c=o.cv.getContext('2d');c.setTransform(o.k,0,0,o.k,-o.x*o.k,-o.y*o.k);paintK(c,st,o.k);o.i=k+1}}
+      return q}
+    const A=new Set(L),B=new Set(S),rc=[];for(const st of S)if(!A.has(st))rc.push(st.bb);for(const st of L)if(!B.has(st))rc.push(st.bb);
+    for(const set of sets)for(const t of set.pages.get(pg).values()){if(!t.cv){const u=TS/set.K;if(!rc.some(b=>meets(b,t.i*u,t.j*u,t.i*u+u,t.j*u+u)))continue;t.cv=tileCv()}this.fix(t.cv,set.K,t.i*TS,t.j*TS,rc,L)}
+    if(o){if(o.ok){this.fix(o.cv,o.k,o.x*o.k,o.y*o.k,rc,L);o.i=L.length}else{const c=o.cv.getContext('2d');c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,o.cv.width,o.cv.height);o.i=0}}
+    return q}
+  fix(cv,K,ox,oy,rc,L){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const b of rc){const a=Math.floor(b[0]*K-ox)-2,d=Math.floor(b[1]*K-oy)-2,e=Math.ceil(b[2]*K-ox)+2,g=Math.ceil(b[3]*K-oy)+2;if(e<=0||g<=0||a>=cv.width||d>=cv.height)continue;x0=Math.min(x0,a);y0=Math.min(y0,d);x1=Math.max(x1,e);y1=Math.max(y1,g)}
+    x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(cv.width,x1);y1=Math.min(cv.height,y1);if(x1<=x0||y1<=y0)return;
+    const c=cv.getContext('2d');c.save();c.setTransform(1,0,0,1,0,0);c.beginPath();c.rect(x0,y0,x1-x0,y1-y0);c.clip();c.clearRect(x0,y0,x1-x0,y1-y0);c.setTransform(K,0,0,K,-ox,-oy);
+    const a=(x0+ox)/K,b=(y0+oy)/K,d=(x1+ox)/K,e=(y1+oy)/K;for(const st of L)if(meets(st.bb,a,b,d,e))paintK(c,st,K);c.restore()}
+  // keep about one and a half screens of tiles, oldest out first
+  trim(){const T=this.T;if(!T)return;const cv=this.ic.canvas,cap=Math.max(24,Math.ceil((cv.width/TS+1)*(cv.height/TS+1)*1.5));let n=0;const old=[];
+    for(const [pg,m] of T.pages)for(const [k,t] of m){if(t.cv)n++;if(t.u!==this.fr)old.push([t.u,m,k,t])}
+    if(n<=cap&&old.length<4000)return;old.sort((a,b)=>a[0]-b[0]);for(const [,m,k,t] of old){if(n<=cap&&old.length<4000)break;if(t.cv)n--;tileFree(t);m.delete(k)}}
+  // the paper of an infinite page: only the part on screen exists
+  drawPaper(v){const c=this.pp,cv=c.canvas,k=this.s*dpr,pg=v.pg,x0=Math.max(0,v.ox),y0=Math.max(0,v.oy),x1=Math.min(cv.width,v.ox+pg.W*k),y1=Math.min(cv.height,v.oy+pg.H*k),cs=getComputedStyle(this.pw),P=this.note.paper;
+    c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.clearRect(0,0,cv.width,cv.height);if(x1<=x0||y1<=y0)return;c.fillStyle=cs.getPropertyValue('--paper').trim()||'#fff';c.fillRect(x0,y0,x1-x0,y1-y0);
+    const G=32*k,a=Math.max(0,Math.floor((x0-v.ox)/G)),b=Math.max(0,Math.floor((y0-v.oy)/G)),w=Math.max(1,Math.ceil(k-.51)),fade=clamp((k-.4)/.2,0,1);c.globalAlpha=fade; // hairlines melt away when far out
+    if(fade&&(P==='grid'||P==='lined')){c.fillStyle=cs.getPropertyValue(P==='grid'?'--grid':'--line').trim();c.beginPath();const o=P==='grid'?0:31*k;for(let j=b;;j++){const y=Math.round(v.oy+j*G+o);if(y>=y1)break;c.rect(x0,y,x1-x0,w)}
+      if(P==='grid')for(let i=a;;i++){const x=Math.round(v.ox+i*G);if(x>=x1)break;c.rect(x,y0,w,y1-y0)}c.fill();
+      if(P==='lined'){c.fillStyle='#f3b6b1';c.fillRect(Math.round(v.ox+55*k),y0,Math.max(1,Math.round(2*k)),y1-y0)}}
+    else if(fade&&P==='dot'){const n=Math.max(4,Math.round(G));if(!this.dotP||this.dotN!==n){const q=document.createElement('canvas');q.width=q.height=n;const x=q.getContext('2d');x.fillStyle='#bcc7d6';x.beginPath();x.arc(n/2,n/2,1.5*n/32,0,7);x.fill();this.dotP=c.createPattern(q,'repeat');this.dotN=n}
+      this.dotP.setTransform(new DOMMatrix([G/n,0,0,G/n,v.ox+G/2,v.oy+G/2]));c.fillStyle=this.dotP;c.fillRect(x0,y0,x1-x0,y1-y0)}
+    c.globalAlpha=1}
+  setPaperCv(on){if(on===!!this.pp)return;if(on){const cv=document.createElement('canvas');cv.className='paper';cv.width=this.ic.canvas.width;cv.height=this.ic.canvas.height;this.view.insertBefore(cv,this.sc);this.pp=cv.getContext('2d')}else{this.pp.canvas.width=0;this.pp.canvas.remove();this.pp=null}this.view.classList.toggle('haspp',on)}
   /* --- PDF pages: once scrolling or zooming settles, redraw the part on screen from the original file at screen resolution.
      The page image from the import stays underneath, so there is always something to see. --- */
   sharpSoon(){const n=this.note;if(!n||!n.pages.some(p=>p.bg))return;clearTimeout(this.hqT);this.hqT=setTimeout(()=>this.sharp(),120)}
@@ -1183,7 +1289,7 @@ class Pane{
     finally{if(w.dead)cv.width=0}}
   stopSharp(pg){const w=pg.hqW;if(!w)return;pg.hqW=null;w.dead=true;if(w.task)try{w.task.cancel()}catch(_){}}
   unsharp(pg){this.stopSharp(pg);if(pg.hq){pg.hq.cv.remove();pg.hq.cv.width=0;pg.hq=null}}
-  build(note){if(this.note)for(const p of this.note.pages)this.unsharp(p);this.clearSel();this.pw.textContent='';this.note=note;this.curPg=note.pages[0]||null;this.addBtn=null;
+  build(note){if(this.note)for(const p of this.note.pages)this.unsharp(p);this.clearSel();this.dropInk();this.zq=null;this.setPaperCv(!!note.inf&&!this.isMap);this.pw.textContent='';this.note=note;this.curPg=note.pages[0]||null;this.addBtn=null;
     for(const p of note.pages)this.addPageDom(p);
     if(this.edit&&!note.inf){const w=document.createElement('div');w.className='addrow';for(const [t,fn] of [['＋ ページを追加',()=>this.addPage(true)],['＋ 予定表を追加',()=>{activate(this);openTpl()}]]){const b=document.createElement('button');b.type='button';b.className='addpg';b.textContent=t;b.onclick=fn;w.append(b)}this.pw.append(w);this.addBtn=w}
     this.renumber();this.applyPaper();
@@ -1209,7 +1315,7 @@ class Pane{
       tx.addEventListener('mousedown',e=>this.tapType(e,p));tx.addEventListener('focusout',()=>this.unpend());tx.addEventListener('beforeinput',e=>this.unindent(e,p))}
     if(this.addBtn)this.pw.insertBefore(slot,this.addBtn);else this.pw.append(slot)}
   renumber(){this.note.pages.forEach((p,i)=>{p.pn.textContent=i+1;p.tx.dataset.ph=i===0&&this.edit&&!p.bg&&!p.t?'ここにタイプ。ペンで書けば手書き、画像は貼り付けかドロップで。':''})}
-  applyPaper(){for(const p of this.note.pages)p.el.className='pg'+(p.bg?' pdf':p.t?' tpl':this.note.paper==='blank'?' blank':' '+this.note.paper)}
+  applyPaper(){this.req();for(const p of this.note.pages)p.el.className='pg'+(this.pp?' cvp':'')+(p.bg?' pdf':p.t?' tpl':this.note.paper==='blank'?' blank':' '+this.note.paper)}
   pageById(g){return this.note?this.note.pages.find(p=>p.id===g):null}
   pageAt(e){if(!this.note)return null;for(const p of this.note.pages){const r=p.slot.getBoundingClientRect();if(e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)return p}return null}
   renderImgs(p){p.il.textContent='';if(p.ib)p.ib.textContent='';for(const im of p.imgs){const d=document.createElement('div');d.className='im';d.dataset.id=im.id;
@@ -1283,6 +1389,9 @@ class Pane{
   removePage(p){const i=this.note.pages.indexOf(p);if(i<0)return;if(this.sel&&this.sel.pg===p)this.clearSel();this.unsharp(p);p.slot.remove();this.note.pages.splice(i,1);
     undoS=undoS.filter(o=>!opHas(o,p.id));redoS=redoS.filter(o=>!opHas(o,p.id));ub();
     if(!this.note.pages.length)this.addPage(false);this.renumber();this.curPg=this.note.pages[Math.min(i,this.note.pages.length-1)];this.layout();dirtyInk(this)}
+  // finger moves can arrive several times per frame; the page is laid out and drawn once per frame
+  zoomSoon(ns,cx,cy,dx,dy){const q=this.zq||(this.zq={s:0,dx:0,dy:0});if(ns)q.s=ns;q.cx=cx;q.cy=cy;q.dx+=dx;q.dy+=dy;if(!this.zf)this.zf=requestAnimationFrame(()=>{this.zf=0;this.zflush()})}
+  zflush(){const q=this.zq;if(!q)return;this.zq=null;if(q.dx)this.sc.scrollLeft-=q.dx;if(q.dy)this.sc.scrollTop-=q.dy;if(q.s)this.setZoom(q.s,q.cx,q.cy)}
   setZoom(ns,ax,ay){ns=clamp(ns,.15,5);const r=this.pw.getBoundingClientRect(),sr=this.sc.getBoundingClientRect();if(ax==null){ax=sr.left+sr.width/2;ay=sr.top+sr.height/3}
     const cx=(ax-r.left-this.px())/this.s,cy=(ay-r.top-this.py())/this.s;this.s=ns;this.layout();
     const r2=this.pw.getBoundingClientRect();this.sc.scrollLeft+=r2.left+this.px()+cx*ns-ax;this.sc.scrollTop+=r2.top+this.py()+cy*ns-ay;this.render()}
@@ -1339,7 +1448,18 @@ class Pane{
     this.setSel(pg,ids,imgIds);if(!ids.size&&!imgIds.size)hint('囲んだ中に何もなかった')}
   /* --- pointer --- */
   stopMom(){if(this.mom){cancelAnimationFrame(this.mom);this.mom=0}}
-  down(e){this.stopMom();const pt=e.pointerType;this.lastDn={x:e.clientX,y:e.clientY,t:now(),pt};
+  /* Holding a finger on empty paper: the browser would put the caret at the nearest text, open the keyboard and scroll there.
+     Holding on text, a selection or right at the caret still selects / offers paste as usual. */
+  blankHold(){const d=this.lastDn;if(!d||d.pt!=='touch'||!this.touches.size||now()-d.t<300)return false;if(d.blank==null)d.blank=!this.textAt(d.x,d.y);return d.blank}
+  textAt(x,y){const near=(b,m,n)=>x>=b.left-m&&x<=b.right+m&&y>=b.top-n&&y<=b.bottom+n,sl=getSelection();
+    if(sl.rangeCount&&this.sc.contains(sl.anchorNode)&&document.activeElement&&document.activeElement.classList.contains('tx')){
+      if(!sl.isCollapsed){for(const b of sl.getRangeAt(0).getClientRects())if(near(b,12,8))return true}
+      else{const b=caretBox();if(b&&near({left:b.left,right:b.left,top:b.top,bottom:b.bottom},40,16))return true}}
+    const rg=rangeAt(x,y),n=rg&&rg.startContainer;if(!n||n.nodeType!==3||!this.sc.contains(n))return false;
+    const o=rg.startOffset,q=document.createRange();q.setStart(n,Math.max(0,o-1));q.setEnd(n,Math.min(n.length,o+1));for(const b of q.getClientRects())if(b.width&&near(b,14,6))return true;return false}
+  holdStill(){this.still={l:this.sc.scrollLeft,t:this.sc.scrollTop,u:now()+1200};const ae=document.activeElement;if(!ae||!ae.classList||!ae.classList.contains('tx')||!this.sc.contains(ae))return;
+    const b=caretBox(),v=this.view.getBoundingClientRect();if(!b||b.bottom<v.top||b.top>v.bottom||b.left<v.left||b.left>v.right)ae.blur()}
+  down(e){this.stopMom();this.still=null;const pt=e.pointerType;this.lastDn={x:e.clientX,y:e.clientY,t:now(),pt};
     this.tq=this.edit&&(pt==='touch'?!this.touches.size&&!this.cur:pt==='mouse'&&e.button===0)?{pid:e.pointerId,x:e.clientX,y:e.clientY,t:now()}:null;if(this.tq)this.lpArm(e);
     if(pt==='pen'){penAt=now();lastPen=[e.clientX,e.clientY];if(this.edit)penBits(e)}
     if(this.edit){const pg=this.pageAt(e);if(pg)this.curPg=pg}
@@ -1378,9 +1498,9 @@ class Pane{
     if(this.touches.has(e.pointerId)){const t=this.touches.get(e.pointerId),cx=e.type==='pointercancel';if(cx){if(this.tap)this.tap.bad=true;if(!t.ign&&!t.draw)this.dropT([t])}
       this.touches.delete(e.pointerId);this.gend(t,cx,e);if(!this.touches.size)this.tapEnd()}}
   /* --- stroke --- */
-  start(e,pg){if(e.pointerType==='pen'){if(this.cur&&this.cur.touch)this.abort();this.penCame();for(const t of this.touches.values())t.ign=1;this.pan=null;this.pinch=null;this.stopMom();this.tap=null}
+  start(e,pg){this.zflush();if(e.pointerType==='pen'){if(this.cur&&this.cur.touch)this.abort();this.penCame();for(const t of this.touches.values())t.ign=1;this.pan=null;this.pinch=null;this.stopMom();this.tap=null}
     const er=this.view.getBoundingClientRect(),r=pg.slot.getBoundingClientRect();this.er=er;
-    this.g={pl:r.left,pt:r.top,ox:r.left-er.left,oy:r.top-er.top};const k=kindFor(e),s=this.s;
+    this.g={pl:r.left,pt:r.top,ox:Math.round((r.left-er.left)*dpr)/dpr,oy:Math.round((r.top-er.top)*dpr)/dpr};const k=kindFor(e),s=this.s;
     cancelAnimationFrame(this.laserF);this.laserF=0;
     if(k!=='l'&&this.sel)this.clearSel();if(k==='l')this.clearSel();
     try{this.sc.setPointerCapture(e.pointerId)}catch(_){}
@@ -1494,7 +1614,7 @@ class Pane{
     this.gesture()}
   // put the page back where it was before this gesture, if the gesture is young enough to be the hand's doing
   back(){const b=this.base;if(!b||now()-b.at>1500)return;this.stopMom();if(Math.abs(this.s-b.s)>1e-4)this.setZoom(b.s);this.fit=b.fit;this.sc.scrollLeft=b.l;this.sc.scrollTop=b.t;this.render()}
-  dropT(ts,tap){const on=ts.some(t=>t.on)||!!(this.pinch&&this.pinch.on);for(const t of ts)t.ign=1;this.pan=this.pinch=null;this.noMom=now()+300;if(this.tap&&!tap)this.tap.bad=true;this.tq=null;clearTimeout(this.lpT);if(on)this.back();this.gesture()}
+  dropT(ts,tap){this.zflush();const on=ts.some(t=>t.on)||!!(this.pinch&&this.pinch.on);for(const t of ts)t.ign=1;this.pan=this.pinch=null;this.noMom=now()+300;if(this.tap&&!tap)this.tap.bad=true;this.tq=null;clearTimeout(this.lpT);if(on)this.back();this.gesture()}
   penCame(){if((cfg.palm||'n')==='off')return;const ts=this.liveT().filter(t=>now()-t.at<1500&&nearHand(t.x,t.y));if(ts.length)this.dropT(ts)}
   palmNear(x,y){const ts=this.liveT().filter(t=>now()-t.at<1500&&Math.hypot(t.x-x,t.y-y)<160);if(ts.length)this.dropT(ts)}
   gesture(){const ts=this.liveT();
@@ -1502,13 +1622,13 @@ class Pane{
     else if(ts.length===1){const t=ts[0];this.pinch=null;t.on=false;t.x0=t.x;t.y0=t.y;this.pan={q:[],len:0}}}
   gmove(t,e){const ts=this.liveT(),sc=this.sc,px=t.x,py=t.y,tm=e.timeStamp||now(),dt=tm-(t.tm||0);t.x=e.clientX;t.y=e.clientY;t.tm=tm;const dx=t.x-px,dy=t.y-py,jump=Math.hypot(dx,dy)>120&&dt<40;
     if(this.pinch&&ts.length>=2){const p=this.pinch,[a,b]=ts;const d=Math.hypot(a.x-b.x,a.y-b.y),cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;
-      if(!p.on||jump){if(p.on||Math.abs(d-p.d)>p.sl||Math.hypot(cx-p.cx,cy-p.cy)>p.sl){p.on=true;p.d=d;p.s0=this.s;p.cx=cx;p.cy=cy}return}
-      sc.scrollLeft-=cx-p.cx;sc.scrollTop-=cy-p.cy;p.cx=cx;p.cy=cy;if(p.d>10&&(this.isMap||!cfg.zLock)){this.fit=false;this.setZoom(p.s0*d/p.d,cx,cy)}}
+      if(!p.on||jump){this.zflush();if(p.on||Math.abs(d-p.d)>p.sl||Math.hypot(cx-p.cx,cy-p.cy)>p.sl){p.on=true;p.d=d;p.s0=this.s;p.cx=cx;p.cy=cy}return}
+      const z=p.d>10&&(this.isMap||!cfg.zLock);if(z)this.fit=false;this.zoomSoon(z?p.s0*d/p.d:0,cx,cy,cx-p.cx,cy-p.cy);p.cx=cx;p.cy=cy}
     else if(this.pan&&ts.length===1){const p=this.pan;
       if(!t.on){if(Math.hypot(t.x-t.x0,t.y-t.y0)<=(t.sus?32:8))return;t.on=true;p.q=[[tm,t.x,t.y]];return}
       if(jump){p.q=[[tm,t.x,t.y]];return}
       sc.scrollLeft-=dx;sc.scrollTop-=dy;p.len+=Math.hypot(dx,dy);p.q.push([tm,t.x,t.y]);while(p.q.length>2&&tm-p.q[0][0]>90)p.q.shift()}}
-  gend(t,cancel,e){const ts=this.liveT();
+  gend(t,cancel,e){this.zflush();const ts=this.liveT();
     if(this.pinch&&ts.length<2){this.pinch=null;this.noMom=now()+250;this.gesture();return}
     if(this.pan&&ts.length===0){const p=this.pan;this.pan=null;const q=p.q,n=q.length;if(cancel||!t||!t.on||t.sus||now()<(this.noMom||0)||p.len<24||n<3||(e.timeStamp||now())-q[n-1][0]>60)return;
       const v=(i,j)=>{const d=q[j][0]-q[i][0];return d<8?[0,0]:[(q[j][1]-q[i][1])/d,(q[j][2]-q[i][2])/d]},A=v(0,n-1),B=v(0,n-2),V=Math.hypot(...A)<Math.hypot(...B)?A:B,m=Math.hypot(...V);if(m<.08)return; // the last sample is often the finger rolling off: use the calmer reading
@@ -1944,7 +2064,7 @@ function toggleSet(btn){const on=!$('set').classList.contains('on');if(!on){clos
   $('setbg').classList.add('on');$('set').classList.add('on');btn.setAttribute('aria-expanded','true')}
 $('setx').onclick=closeSet;
 function applyLook(){const b=document.body;b.classList.toggle('tray',barMode()==='tray');placeHdBtns();b.classList.toggle('tlist',cfg.tabMode==='list');b.classList.toggle('mini',!!cfg.mini);b.classList.toggle('tbb',cfg.tbPos==='bottom');b.classList.toggle('glass',cfg.glass!=='off');b.classList.toggle('nopn',cfg.pn===false);
-  document.documentElement.style.setProperty('--paper',{w:'#ffffff',c:'#fbf5e6',g:'#eceef1'}[cfg.tone]||'#ffffff')}
+  document.documentElement.style.setProperty('--paper',{w:'#ffffff',c:'#fbf5e6',g:'#eceef1'}[cfg.tone]||'#ffffff');for(const p of [PA,PB])if(p.pp)p.req()}
 /* A page can't choose the screen's refresh rate; the tablet lowers it when nothing on screen changes. So a tiny, nearly invisible
    dot keeps moving. It runs on the compositor, so it costs the pen nothing. (element.animate: also runs with reduced motion on, since nobody sees it) */
 let hzA=null,hzT=0,hzOn=false;
@@ -2480,7 +2600,7 @@ async function initStore(hot){
 function start(hot){cfg.split=false;document.body.append($('hint'));applyLook();wake();hzSync();if(!window.claude)$('tabData').hidden=false;if(!(hot&&hot.id))document.body.classList.add('home');syncBtns();setTool('cal');newNote(false,true);ed.resize();requestAnimationFrame(placeMini);
   window.claude?.hot?.snapshot?.(()=>{const n=base().note;return{id:n&&n.saved&&!isHome()?n.id:null}});
   initStore(hot||{})}
-if(location.hostname==='localhost')window.__d={get ed(){return ed},PA,PB,cfg,get notes(){return notes},get tabs(){return tabs},dirty};
+if(location.hostname==='localhost')window.__d={get ed(){return ed},PA,PB,cfg,get notes(){return notes},get tabs(){return tabs},dirty,PM,undo,redo,enc,dec};
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
