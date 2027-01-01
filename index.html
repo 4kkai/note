@@ -486,7 +486,7 @@ body.home #home{display:flex}
     <h3>リセット</h3>
     <p class="note">設定だけを最初の状態に戻す。ノートは消えないよ。</p>
     <div class="prow"><button id="cfgReset">設定を最初に戻す</button></div>
-    <p class="note" style="margin-top:16px">手書きノート 2026.12.29-2</p>
+    <p class="note" style="margin-top:16px">手書きノート 2026.12.31-1</p>
   </section>
   <section data-t="data">
   <div id="syncSec" hidden>
@@ -937,7 +937,7 @@ body.mid #edp .pcl{right:54px}
 <script>
 {
 const $=i=>document.getElementById(i);
-const PW=760,PH=1088,CH=400000,PAD=12,CI_MAX=280,LH=32,GIN=7;
+const PW=760,PH=1088,CH=400000,PAD=12,CI_MAX=999,LH=32,GIN=7,INF=400000;
 const TR=()=>document.body.classList.contains('tray'),padX=()=>TR()?0:PAD,padY=()=>TR()?76:PAD;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const now=()=>performance.now();
@@ -1107,7 +1107,7 @@ addEventListener('blur',()=>keysHeld.clear());
 /* ---------- ink tiles ----------
    Finished ink is kept as pictures of TS x TS screen pixels, so scrolling and zooming only move pictures around instead of
    drawing every stroke again. New tiles are drawn a few per frame; until one is ready the small overview picture stands in. */
-const TS=512,tkey=(i,j)=>j*4096+i;let tPool=[];
+const TS=512,tkey=(i,j)=>j*65536+i;let tPool=[];
 function tileCv(){const c=tPool.pop();if(c){const x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.clearRect(0,0,TS,TS);return c}const n=document.createElement('canvas');n.width=n.height=TS;return n}
 function tileFree(t){if(!t.cv)return;if(tPool.length<8)tPool.push(t.cv);else t.cv.width=t.cv.height=0;t.cv=null}
 // drop points that make no visible difference at k screen pixels per page unit
@@ -1134,7 +1134,7 @@ class Pane{
     const sc=this.sc;this.T=this.N=null;this.pc=new Map();this.fr=0;this.bud=14000;this.pp=null;
     this.ic.canvas.addEventListener('contextrestored',()=>{this.dropInk();tPool=[];this.render()});
     sc.addEventListener('scroll',()=>{const h=this.still;if(h&&now()<h.u&&!this.mom&&!this.liveT().some(t=>t.on)&&!this.pinch&&(sc.scrollLeft!==h.l||sc.scrollTop!==h.t)){sc.scrollLeft=h.l;sc.scrollTop=h.t}
-      if(sc.scrollLeft!==this.rx||sc.scrollTop!==this.ry)this.render();clearTimeout(this.posT);this.posT=setTimeout(()=>this.savePos(),300)},{passive:true});
+      if(this.reach())this.layout();if(sc.scrollLeft!==this.rx||sc.scrollTop!==this.ry)this.render();clearTimeout(this.posT);this.posT=setTimeout(()=>this.savePos(),300)},{passive:true});
     sc.addEventListener('pointerdown',e=>this.down(e),{capture:true});
     sc.addEventListener('pointermove',e=>{const c=this.cur;if(c&&c.pid===e.pointerId&&e.getPredictedEvents){const pe=e.getPredictedEvents();if(pe.length)c.pe=pe}if(this.state(e))return;if(!RAW)this.track(e)});
     if(RAW)sc.addEventListener('pointerrawupdate',e=>this.track(e));
@@ -1162,7 +1162,7 @@ class Pane{
   cvs(){const l=[this.ic.canvas];if(this.pp)l.push(this.pp.canvas);if(this.edit&&!this.cur)l.push(this.lc.canvas,this.tc.canvas);return l}
   resize(){if(!this.view.offsetWidth){this.sleep();return}const r=this.view.getBoundingClientRect();this.er=r;
     const cw=Math.round(r.width*dpr),ch=Math.round(r.height*dpr);for(const c of this.cvs()){c.width=cw;c.height=ch}
-    if(this.fit&&this.note)this.s=this.fitS();if(this.note){this.layout();if(this.want)this.applyPos()}this.render()}
+    if(this.fit&&this.note)this.s=this.fitS();if(this.note){this.reach();this.layout();if(this.want)this.applyPos()}this.render()}
   req(){if(!this.rq)this.rq=requestAnimationFrame(()=>{this.rq=0;this.render()})}
   render(){if(this.rq){cancelAnimationFrame(this.rq);this.rq=0}
     const c=this.ic,cv=c.canvas,s=this.s,sel=this.sel;this.rx=this.sc.scrollLeft;this.ry=this.sc.scrollTop;
@@ -1244,6 +1244,13 @@ class Pane{
   trim(){const T=this.T;if(!T)return;const cv=this.ic.canvas,cap=Math.max(24,Math.ceil((cv.width/TS+1)*(cv.height/TS+1)*1.5));let n=0;const old=[];
     for(const [pg,m] of T.pages)for(const [k,t] of m){if(t.cv)n++;if(t.u!==this.fr)old.push([t.u,m,k,t])}
     if(n<=cap&&old.length<4000)return;old.sort((a,b)=>a[0]-b[0]);for(const [,m,k,t] of old){if(n<=cap&&old.length<4000)break;if(t.cv)n--;tileFree(t);m.delete(k)}}
+  /* An infinite page has no end: whenever less than a screen of paper is left below or to the right, more is laid out.
+     W/H is the paper laid out right now; cW/cH is what the content needs. Only the latter is saved, and text wraps at cW. */
+  reach(l,t){const n=this.note,pg=n&&n.inf&&!this.isMap&&n.pages[0],sc=this.sc;if(!pg||!sc.clientHeight)return false;
+    const w=sc.clientWidth/this.s,h=sc.clientHeight/this.s;if(l==null)l=(sc.scrollLeft-this.px())/this.s;if(t==null)t=(sc.scrollTop-this.py())/this.s;
+    const need=(at,v,cur)=>at+v*2<=cur?cur:Math.min(INF,Math.max(cur,Math.ceil((at+v*4)/400)*400)),W=need(l,w,pg.W),H=need(t,h,pg.H);
+    if(W===pg.W&&H===pg.H)return false;this.setSize(pg,W,H);return true}
+  setSize(pg,W,H){pg.W=W;pg.H=H;pg.el.style.width=W+'px';pg.el.style.height=H+'px';pg.tx.style.right='auto';pg.tx.style.width=pg.cW+'px'}
   // the paper of an infinite page: only the part on screen exists
   drawPaper(v){const c=this.pp,cv=c.canvas,k=this.s*dpr,pg=v.pg,x0=Math.max(0,v.ox),y0=Math.max(0,v.oy),x1=Math.min(cv.width,v.ox+pg.W*k),y1=Math.min(cv.height,v.oy+pg.H*k),cs=getComputedStyle(this.pw),P=this.note.paper;
     c.setTransform(1,0,0,1,0,0);c.globalAlpha=1;c.clearRect(0,0,cv.width,cv.height);if(x1<=x0||y1<=y0)return;c.fillStyle=cs.getPropertyValue('--paper').trim()||'#fff';c.fillRect(x0,y0,x1-x0,y1-y0);
@@ -1290,6 +1297,7 @@ class Pane{
   stopSharp(pg){const w=pg.hqW;if(!w)return;pg.hqW=null;w.dead=true;if(w.task)try{w.task.cancel()}catch(_){}}
   unsharp(pg){this.stopSharp(pg);if(pg.hq){pg.hq.cv.remove();pg.hq.cv.width=0;pg.hq=null}}
   build(note){if(this.note)for(const p of this.note.pages)this.unsharp(p);this.clearSel();this.dropInk();this.zq=null;this.setPaperCv(!!note.inf&&!this.isMap);this.pw.textContent='';this.note=note;this.curPg=note.pages[0]||null;this.addBtn=null;
+    if(note.inf&&!this.isMap)for(const p of note.pages){p.W=p.cW=p.cW||p.W||2400;p.H=p.cH=p.cH||p.H||2400}
     for(const p of note.pages)this.addPageDom(p);
     if(this.edit&&!note.inf){const w=document.createElement('div');w.className='addrow';for(const [t,fn] of [['＋ ページを追加',()=>this.addPage(true)],['＋ 予定表を追加',()=>{activate(this);openTpl()}]]){const b=document.createElement('button');b.type='button';b.className='addpg';b.textContent=t;b.onclick=fn;w.append(b)}this.pw.append(w);this.addBtn=w}
     this.renumber();this.applyPaper();
@@ -1300,7 +1308,7 @@ class Pane{
     let i=0;for(let k=0;k<n.pages.length;k++){const b=n.pages[k].slot.getBoundingClientRect();i=k;if(b.bottom>sr.top+1)break}
     const b=n.pages[i].slot.getBoundingClientRect(),m=POS();m[n.id]={i,fy:Math.round((sr.top-b.top)/s),fx:Math.round((sr.left-b.left)/s),s:+s.toFixed(3),fit:!!this.fit,t:Date.now()};
     const ks=Object.keys(m);if(ks.length>300)ks.sort((a,b)=>m[a].t-m[b].t).slice(0,ks.length-300).forEach(k=>delete m[k]);LS.set('nb_pos',m)}
-  applyPos(){const w=this.want,n=this.note;if(!w||!n||!this.sc.clientHeight)return;const pg=n.pages[clamp(w.i|0,0,n.pages.length-1)];if(!pg)return;
+  applyPos(){const w=this.want,n=this.note;if(!w||!n||!this.sc.clientHeight)return;const pg=n.pages[clamp(w.i|0,0,n.pages.length-1)];if(!pg)return;if(this.reach(w.fx||0,w.fy||0))this.layout();
     const sr=this.sc.getBoundingClientRect(),b=pg.slot.getBoundingClientRect(),s=this.s;
     this.sc.scrollTop+=b.top-sr.top+(w.fy||0)*s;if(w.fx>0||n.inf)this.sc.scrollLeft+=b.left-sr.left+(w.fx||0)*s;
     requestAnimationFrame(()=>{if(this.want===w)this.want=null})}
@@ -1309,10 +1317,10 @@ class Pane{
     const il=document.createElement('div');il.className='imgs';const ib=document.createElement('div');ib.className='imgs ib';const pn=document.createElement('span');pn.className='pn';
     if(p.bg){const bi=new Image();bi.className='bgimg';bi.alt='';bi.loading='lazy';bi.draggable=false;bi.dataset.a=p.bg.a||'';bi.src=p.bg.url||srcOf(p.bg);pg.append(bi)}
     pg.style.width=(p.W||PW)+'px';pg.style.height=(p.H||PH)+'px';pg.append(ib,tx,il,pn);slot.append(pg);slot._pg=p;
-    Object.assign(p,{slot,el:pg,tx,il,ib,pn});
+    Object.assign(p,{slot,el:pg,tx,il,ib,pn});if(p.cW)this.setSize(p,p.W,p.H);
     setHTML(tx,p.html||'');this.renderImgs(p);
     if(this.edit){tx.addEventListener('input',()=>{this.holdG=(this.holdG||0)+1;if(this.pend&&this.pend.p===p)this.pend=null;this.onInput(p)});tx.addEventListener('focusin',()=>{this.curPg=p});
-      tx.addEventListener('mousedown',e=>this.tapType(e,p));tx.addEventListener('focusout',()=>this.unpend());tx.addEventListener('beforeinput',e=>this.unindent(e,p))}
+      tx.addEventListener('mousedown',e=>this.tapType(e,p));pg.addEventListener('mousedown',e=>{if(e.target===pg&&p.cW)this.tapType(e,p)});tx.addEventListener('focusout',()=>this.unpend());tx.addEventListener('beforeinput',e=>this.unindent(e,p))}
     if(this.addBtn)this.pw.insertBefore(slot,this.addBtn);else this.pw.append(slot)}
   renumber(){this.note.pages.forEach((p,i)=>{p.pn.textContent=i+1;p.tx.dataset.ph=i===0&&this.edit&&!p.bg&&!p.t?'ここにタイプ。ペンで書けば手書き、画像は貼り付けかドロップで。':''})}
   applyPaper(){this.req();for(const p of this.note.pages)p.el.className='pg'+(this.pp?' cvp':'')+(p.bg?' pdf':p.t?' tpl':this.note.paper==='blank'?' blank':' '+this.note.paper)}
@@ -1332,22 +1340,24 @@ class Pane{
       this.setSel(pg,new Set(),new Set([im.id]));const sel=this.sel;if(!sel)return;sel.xf={ax:sel.bb[0],ay:sel.bb[1],k:1,dx:0,dy:0};this.lpd={pid:q.pid,sx:q.x,sy:q.y};
       this.sc.classList.add('inking');try{this.sc.setPointerCapture(q.pid)}catch(_){}buzz();
       if(!LS.get('nb_imtip',0)){hint('そのままドラッグで移動、右下の丸で大きさを変える');LS.set('nb_imtip',1)}},420)}
-  grow(pg){if(!this.note||!this.note.inf||!pg)return;let mx=0,my=0;for(const st of pg.ink){mx=Math.max(mx,st.bb[2]);my=Math.max(my,st.bb[3])}for(const im of pg.imgs){mx=Math.max(mx,im.x+im.w);my=Math.max(my,im.y+(im.h||0))}
-    const W=Math.min(40000,Math.max(pg.W,Math.ceil((mx+1400)/400)*400)),H=Math.min(40000,Math.max(pg.H,Math.ceil((my+1400)/400)*400));
-    if(W!==pg.W||H!==pg.H){pg.W=W;pg.H=H;pg.el.style.width=W+'px';pg.el.style.height=H+'px';this.layout();dirty(this)}}
+  grow(pg,ty){if(!this.note||!this.note.inf||!pg)return;let mx=0,my=ty||0;for(const st of pg.ink){mx=Math.max(mx,st.bb[2]);my=Math.max(my,st.bb[3])}for(const im of pg.imgs){mx=Math.max(mx,im.x+im.w);my=Math.max(my,im.y+(im.h||0))}
+    const W=Math.min(INF,Math.max(pg.cW,Math.ceil((mx+1400)/400)*400)),H=Math.min(INF,Math.max(pg.cH,Math.ceil((my+1400)/400)*400));
+    if(W!==pg.cW||H!==pg.cH){pg.cW=W;pg.cH=H;this.setSize(pg,Math.max(pg.W,W),Math.max(pg.H,H));this.layout();dirty(this)}}
   /* --- tap to type: put the caret where the page was tapped, on the rows (and grid columns) --- */
   tapType(e,p){this.holdG=(this.holdG||0)+1;
     if(this.lpd)return;{const d=this.lastDn;if(d&&d.pt==='touch'&&now()-d.t<1500&&now()-penAt<2500&&nearHand(d.x,d.y)){e.preventDefault();return}}if(!this.edit||cfg.tapType===false||e.detail!==1||e.button)return;if(cfg.finger&&e.sourceCapabilities&&e.sourceCapabilities.firesTouchEvents)return;
     const sl=getSelection();if(sl.rangeCount&&!sl.isCollapsed)return;
-    const tx=p.tx;if(!tx.contains(e.target))return;this.unpend();
+    const tx=p.tx,out=e.target===p.el&&!!p.cW;if(!out&&!tx.contains(e.target))return;this.unpend();
     const cs=getComputedStyle(tx),pl=parseFloat(cs.paddingLeft)||0,pr=parseFloat(cs.paddingRight)||0,pt=parseFloat(cs.paddingTop)||0,pb=parseFloat(cs.paddingBottom)||0,cw=parseFloat(cs.getPropertyValue('--cw'))||18;
     const D=this.lastDn;let X=e.clientX,Y=e.clientY;if(D&&now()-D.t<1500&&Math.hypot(D.x-X,D.y-Y)<120){X=D.x;Y=D.y}
     const r=p.el.getBoundingClientRect(),s=this.s,x=(X-r.left)/s,y=(Y-r.top)/s;
+    if(out&&x>p.cW){p.cW=Math.min(INF,Math.ceil((x+1400)/400)*400);this.setSize(p,Math.max(p.W,p.cW),p.H);this.layout()}
     const W=tx.clientWidth,H=tx.clientHeight;if(x<0||y<0||x>W||y>H)return;
     const rows=Math.floor((H-pt-pb)/LH);if(rows<1)return;
     const row=clamp(Math.floor((y-pt)/LH),0,rows-1);
     const grid=cw>=20,room=W-pl-pr-cw*2;
     const col=clamp(grid?Math.floor((x-pl+GIN)/cw):Math.round((x-pl)/cw),0,Math.min(CI_MAX,Math.max(0,Math.floor(room/cw))));
+    if(Math.floor((x-pl)/cw)>CI_MAX+1){e.preventDefault();hint('ここまで右に離れると文字は打てないよ。手書きならOK');return}
     // the block on the tapped row, if any
     let blk=null;for(const c of tx.children){const b=c.getBoundingClientRect();if(Y>=b.top&&Y<b.bottom){blk=c;break}}
     const empty=b=>!b.textContent&&!b.querySelector('img,li');
@@ -1384,7 +1394,7 @@ class Pane{
     const rg=document.createRange();rg.setStart(b,0);rg.setEnd(sl.anchorNode,sl.anchorOffset);if(rg.toString())return;
     e.preventDefault();const k=+b.className.slice(2),grid=parseFloat(getComputedStyle(p.tx).getPropertyValue('--cw'))>=20;this.setCI(b,grid?k-1:0);
     if(this.pend&&this.pend.p===p)this.pend=null;dirty(this)}
-  onInput(p){dirty(this);if(this.note.inf)return;if(p.tx.scrollHeight>p.tx.clientHeight+4){const last=this.note.pages[this.note.pages.length-1]===p;hint(last?'ページがいっぱい。次のページを足したよ':'ページがいっぱい。次のページに続けてね');if(last)this.addPage(false)}}
+  onInput(p){dirty(this);if(this.note.inf){const q=document.createRange();q.selectNodeContents(p.tx);const b=q.getBoundingClientRect();if(b.height)this.grow(p,(b.bottom-p.el.getBoundingClientRect().top)/this.s);return}if(p.tx.scrollHeight>p.tx.clientHeight+4){const last=this.note.pages[this.note.pages.length-1]===p;hint(last?'ページがいっぱい。次のページを足したよ':'ページがいっぱい。次のページに続けてね');if(last)this.addPage(false)}}
   addPage(scroll,t){const p={id:rid('p'),html:'',imgs:[],ink:[]};if(t)p.t=t;this.note.pages.push(p);this.addPageDom(p);this.renumber();this.applyPaper();this.layout();dirty(this);if(scroll)p.slot.scrollIntoView({block:'start',behavior:'smooth'});this.curPg=p;return p}
   removePage(p){const i=this.note.pages.indexOf(p);if(i<0)return;if(this.sel&&this.sel.pg===p)this.clearSel();this.unsharp(p);p.slot.remove();this.note.pages.splice(i,1);
     undoS=undoS.filter(o=>!opHas(o,p.id));redoS=redoS.filter(o=>!opHas(o,p.id));ub();
@@ -1393,7 +1403,7 @@ class Pane{
   zoomSoon(ns,cx,cy,dx,dy){const q=this.zq||(this.zq={s:0,dx:0,dy:0});if(ns)q.s=ns;q.cx=cx;q.cy=cy;q.dx+=dx;q.dy+=dy;if(!this.zf)this.zf=requestAnimationFrame(()=>{this.zf=0;this.zflush()})}
   zflush(){const q=this.zq;if(!q)return;this.zq=null;if(q.dx)this.sc.scrollLeft-=q.dx;if(q.dy)this.sc.scrollTop-=q.dy;if(q.s)this.setZoom(q.s,q.cx,q.cy)}
   setZoom(ns,ax,ay){ns=clamp(ns,.15,5);const r=this.pw.getBoundingClientRect(),sr=this.sc.getBoundingClientRect();if(ax==null){ax=sr.left+sr.width/2;ay=sr.top+sr.height/3}
-    const cx=(ax-r.left-this.px())/this.s,cy=(ay-r.top-this.py())/this.s;this.s=ns;this.layout();
+    const cx=(ax-r.left-this.px())/this.s,cy=(ay-r.top-this.py())/this.s;this.s=ns;this.reach(cx-(ax-sr.left)/ns,cy-(ay-sr.top)/ns);this.layout();
     const r2=this.pw.getBoundingClientRect();this.sc.scrollLeft+=r2.left+this.px()+cx*ns-ax;this.sc.scrollTop+=r2.top+this.py()+cy*ns-ay;this.render()}
   /* --- selection (lasso) --- */
   initSel(){
@@ -2195,7 +2205,7 @@ const keepImg=i=>i.k==='t'||i.a||/^data:image\//.test(i.src||'');
 const outImg=i=>i.k==='t'?{id:i.id,k:'t',text:i.text,fs:i.fs,c:i.c,x:r1(i.x),y:r1(i.y),w:r1(i.w),h:r1(i.h)}:Object.assign({id:i.id,a:i.a||'',src:i.a?'':i.src,x:r1(i.x),y:r1(i.y),w:r1(i.w),h:r1(i.h)},i.z==='f'?{z:'f'}:{});
 function metaOf(n){return{v:2,inf:!!n.inf,pdf:!!n.pdf||n.pages.some(p=>p.bg),th:n.th||'',src:n.src?{k:n.src.k||'',a:n.src.a||''}:null,title:String(n.title||'').trim(),paper:n.paper,view:n.view||'',inkN:n.inkN||0,upd:Date.now(),
   tx:n.pages.map(p=>p.tx?p.tx.innerText:'').join(' ').replace(/\s+/g,' ').trim().slice(0,1500),
-  pages:n.pages.map(p=>{const o={id:p.id,html:p.tx?p.tx.innerHTML:(p.html||''),imgs:p.imgs.filter(keepImg).map(outImg)};if(p.t)o.t={k:p.t.k,d:p.t.d};if(n.inf){o.W=p.W|0;o.H=p.H|0}if(p.bg&&(keepImg(p.bg)||n.src&&p.bg.n))o.bg={a:p.bg.a||'',src:p.bg.a?'':p.bg.src||'',w:p.bg.w|0,h:p.bg.h|0,n:p.bg.n|0};return o})}}
+  pages:n.pages.map(p=>{const o={id:p.id,html:p.tx?p.tx.innerHTML:(p.html||''),imgs:p.imgs.filter(keepImg).map(outImg)};if(p.t)o.t={k:p.t.k,d:p.t.d};if(n.inf){o.W=(p.cW||p.W)|0;o.H=(p.cH||p.H)|0}if(p.bg&&(keepImg(p.bg)||n.src&&p.bg.n))o.bg={a:p.bg.a||'',src:p.bg.a?'':p.bg.src||'',w:p.bg.w|0,h:p.bg.h|0,n:p.bg.n|0};return o})}}
 function localAll(){return LS.get('nb_notes',{})}
 async function putInk(id,parts,oldN){
   if(mode==='db'){for(let k=0;k<parts.length;k++)await db.doc(INKC+'/'+id+'_'+k).set({s:parts[k]});for(let k=parts.length;k<oldN;k++)await db.doc(INKC+'/'+id+'_'+k).delete()}
@@ -2230,7 +2240,7 @@ const okTh=t=>/^data:image\//.test(t||'')?t:'',thL=LS.get('nb_th',{});
 const isPdf=m=>!!m.pdf||(Array.isArray(m.pages)&&m.pages.some(x=>x&&x.bg));
 async function loadNote(m){let str='';try{str=await getInk(m.id,m.inkN||0)}catch(e){hint('手書きの読み込みに失敗した')}
   const strokes=dec(str),paper=['blank','lined','grid','dot'].includes(m.paper)?m.paper:cfg.paper;let pages=null;
-  if(m.v===2&&Array.isArray(m.pages))pages=m.pages.filter(p=>p&&typeof p.id==='string').map(p=>({id:p.id,html:String(p.html||''),imgs:cleanImgs(p.imgs),ink:[],bg:cleanBg(p.bg),t:m.inf?null:cleanT(p.t),W:m.inf?clamp(+p.W||2400,800,40000):undefined,H:m.inf?clamp(+p.H||2400,800,40000):undefined}));
+  if(m.v===2&&Array.isArray(m.pages))pages=m.pages.filter(p=>p&&typeof p.id==='string').map(p=>({id:p.id,html:String(p.html||''),imgs:cleanImgs(p.imgs),ink:[],bg:cleanBg(p.bg),t:m.inf?null:cleanT(p.t),W:m.inf?clamp(+p.W||2400,800,INF):undefined,H:m.inf?clamp(+p.H||2400,800,INF):undefined}));
   if(!pages||!pages.length){const imgs=cleanImgs(m.imgs);let maxY=0;for(const i of imgs)maxY=Math.max(maxY,i.y);for(const st of strokes)maxY=Math.max(maxY,st.bb[1]+st.w);
     const n=Math.max(1,Math.floor(maxY/PH)+1);pages=[];for(let k=0;k<n;k++)pages.push({id:'p'+k,html:k?'':String(m.html||''),imgs:[],ink:[],bg:null});
     for(const i of imgs){const k=clamp(Math.floor(i.y/PH),0,n-1);i.y-=k*PH;pages[k].imgs.push(i)}
